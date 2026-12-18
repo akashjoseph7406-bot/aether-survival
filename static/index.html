@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>AETHER SURFERS 3D - AI Endless Runner</title>
+  <title>AETHER SURFERS 3D - Halloween Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script type="importmap">
     {
@@ -13,12 +13,12 @@
     }
   </script>
   <style>
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; touch-action: none; background: #0b192c; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; touch-action: none; background: #070412; }
     canvas { display: block; width: 100vw; height: 100vh; }
-    .hud-glass { background: rgba(9, 15, 29, 0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    .hud-glass { background: rgba(14, 8, 28, 0.76); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
     @keyframes slideDown { from { transform: translateY(-16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     .toast-in { animation: slideDown 0.25s ease-out; }
-    @keyframes pulseBorder { 0%,100% { box-shadow: 0 0 0 0 rgba(250,204,21,0.5); } 50% { box-shadow: 0 0 18px 2px rgba(250,204,21,0.65); } }
+    @keyframes pulseBorder { 0%,100% { box-shadow: 0 0 0 0 rgba(251,146,60,0.55); } 50% { box-shadow: 0 0 20px 3px rgba(168,85,247,0.75); } }
     .board-active { animation: pulseBorder 1.1s infinite; }
   </style>
 </head>
@@ -26,31 +26,31 @@
 
   <div id="webgl-fallback" class="hidden fixed inset-0 flex items-center justify-center bg-slate-950 text-center p-6 z-50">
     <div class="max-w-sm space-y-2">
-      <h1 class="text-2xl font-bold text-amber-400">WebGL Required</h1>
-      <p class="text-sm text-slate-300">Enable hardware acceleration or try a modern Chrome/Edge browser to play Aether Surfers 3D.</p>
+      <h1 class="text-2xl font-bold text-orange-400">WebGL Required</h1>
+      <p class="text-sm text-slate-300">Enable hardware acceleration or try a modern Chrome/Edge browser to play Aether Surfers 3D Halloween.</p>
     </div>
   </div>
 
   <!-- HUD -->
   <div id="hud" class="hidden fixed inset-x-0 top-0 p-3 sm:p-4 flex items-start justify-between pointer-events-none z-10 gap-2">
     <div class="space-y-2">
-      <div class="hud-glass flex items-center gap-3 px-3.5 py-2 rounded-2xl border border-white/15 shadow-2xl">
+      <div class="hud-glass flex items-center gap-3 px-3.5 py-2 rounded-2xl border border-orange-400/25 shadow-2xl">
         <div>
-          <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Score</div>
+          <div class="text-[9px] uppercase tracking-widest text-orange-300/80 font-bold">Score</div>
           <div class="flex items-baseline gap-1.5">
-            <span id="hud-score" class="text-2xl font-black text-amber-400 tabular-nums leading-none">0</span>
-            <span id="hud-mult" class="text-[11px] font-black text-emerald-300 bg-emerald-500/20 px-1.5 py-0.5 rounded">x1</span>
+            <span id="hud-score" class="text-2xl font-black text-orange-400 tabular-nums leading-none">0</span>
+            <span id="hud-mult" class="text-[11px] font-black text-lime-300 bg-lime-500/20 px-1.5 py-0.5 rounded">x1</span>
           </div>
         </div>
         <div class="h-8 w-px bg-white/15"></div>
         <div>
-          <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Orbs</div>
-          <div id="hud-orbs" class="text-xl font-black text-cyan-300 tabular-nums leading-none">0</div>
+          <div class="text-[9px] uppercase tracking-widest text-purple-300/80 font-bold">Souls</div>
+          <div id="hud-orbs" class="text-xl font-black text-fuchsia-300 tabular-nums leading-none">0</div>
         </div>
         <div class="hidden sm:block h-8 w-px bg-white/15"></div>
         <div class="hidden sm:block">
-          <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Zone</div>
-          <div id="hud-biome" class="text-xs font-bold text-sky-200 leading-none mt-0.5">Metro Daylight</div>
+          <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Realm</div>
+          <div id="hud-biome" class="text-xs font-bold text-orange-200 leading-none mt-0.5">Haunted Metro</div>
         </div>
       </div>
 
@@ -59,13 +59,13 @@
 
     <div class="flex flex-col items-end gap-2 max-w-[260px]">
       <div class="flex items-center gap-1.5 pointer-events-auto">
-        <button id="btn-board" title="Hoverboard (Shift / E / Double-Tap)"
-          class="hud-glass px-2.5 py-2 rounded-xl border border-cyan-400/40 hover:border-cyan-300 text-xs font-bold text-cyan-200 flex items-center gap-1.5 shadow-lg transition">
+        <button id="btn-board" title="Phantom Board (Shift / E / Double-Tap)"
+          class="hud-glass px-2.5 py-2 rounded-xl border border-orange-400/45 hover:border-orange-300 text-xs font-bold text-orange-200 flex items-center gap-1.5 shadow-lg transition">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="10" width="20" height="5" rx="2.5"/><path d="M6 15l-2 3M18 15l2 3"/></svg>
           <span id="hud-boards">3</span>
         </button>
         <button id="btn-director" title="Trigger AI Event Director (G)"
-          class="px-3 py-2 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-300/40 text-xs font-bold shadow-lg transition">
+          class="px-3 py-2 rounded-xl bg-purple-700/90 hover:bg-purple-600 border border-fuchsia-300/40 text-xs font-bold shadow-lg transition">
           AI Twist
         </button>
         <button id="btn-mute" title="Mute Audio (M)"
@@ -79,81 +79,81 @@
         </button>
       </div>
 
-      <div id="director-banner" class="hidden toast-in hud-glass border border-amber-400/60 rounded-xl px-3.5 py-2 text-right shadow-2xl">
-        <div class="text-[9px] uppercase tracking-widest text-amber-400 font-black">AI Event Director</div>
+      <div id="director-banner" class="hidden toast-in hud-glass border border-orange-400/60 rounded-xl px-3.5 py-2 text-right shadow-2xl">
+        <div class="text-[9px] uppercase tracking-widest text-orange-400 font-black">AI Event Director</div>
         <div id="director-text" class="text-xs text-slate-100 font-medium mt-0.5 leading-snug"></div>
-        <div id="director-effect" class="text-[10px] text-emerald-300 font-bold mt-0.5"></div>
+        <div id="director-effect" class="text-[10px] text-lime-300 font-bold mt-0.5"></div>
       </div>
 
-      <div id="callout-toast" class="hidden toast-in px-3 py-1 rounded-full bg-amber-500/90 text-slate-950 text-[11px] font-black tracking-wide shadow-lg"></div>
+      <div id="callout-toast" class="hidden toast-in px-3 py-1 rounded-full bg-orange-500/95 text-slate-950 text-[11px] font-black tracking-wide shadow-lg"></div>
     </div>
   </div>
 
   <!-- Start Screen -->
-  <div id="start-overlay" class="fixed inset-0 flex flex-col items-center justify-end sm:justify-center bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-slate-950/40 z-20 p-4 pb-8">
-    <div class="hud-glass border border-white/20 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+  <div id="start-overlay" class="fixed inset-0 flex flex-col items-center justify-end sm:justify-center bg-gradient-to-t from-black/90 via-purple-950/35 to-black/50 z-20 p-4 pb-8">
+    <div class="hud-glass border border-orange-400/30 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
       <div>
-        <div class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[10px] font-black uppercase tracking-widest mb-2">Three.js WebGL + Gemini Director</div>
-        <h1 class="text-4xl font-black tracking-tight text-white">AETHER <span class="text-amber-400">SURFERS</span></h1>
-        <p class="text-xs text-slate-300 mt-1">3D curved-world endless runner with ramps, train roofs, power-ups &amp; live AI twists</p>
+        <div class="inline-block px-2.5 py-0.5 rounded-full bg-orange-500/20 border border-orange-400/40 text-orange-300 text-[10px] font-black uppercase tracking-widest mb-2">Halloween 3D • Three.js + Gemini Director</div>
+        <h1 class="text-4xl font-black tracking-tight text-white">AETHER <span class="text-orange-400">SURFERS</span></h1>
+        <p class="text-xs text-purple-200/85 mt-1">Haunted curved-world rails, ghost trains, pumpkin drones &amp; live AI twists</p>
       </div>
 
-      <div class="grid grid-cols-2 gap-2 text-left bg-slate-950/65 rounded-2xl p-3 border border-white/10 text-[11px] text-slate-200">
-        <div><span class="text-amber-400 font-bold">A/D or Left/Right:</span> Lanes</div>
-        <div><span class="text-amber-400 font-bold">W/Up/Space:</span> Jump</div>
-        <div><span class="text-amber-400 font-bold">S/Down:</span> Roll / Fast Drop</div>
-        <div><span class="text-cyan-300 font-bold">Shift / E / 2x Tap:</span> Board</div>
+      <div class="grid grid-cols-2 gap-2 text-left bg-black/55 rounded-2xl p-3 border border-white/10 text-[11px] text-slate-200">
+        <div><span class="text-orange-400 font-bold">A/D or Left/Right:</span> Lanes</div>
+        <div><span class="text-orange-400 font-bold">W/Up/Space:</span> Jump</div>
+        <div><span class="text-orange-400 font-bold">S/Down:</span> Roll / Fast Drop</div>
+        <div><span class="text-fuchsia-300 font-bold">Shift / E / 2x Tap:</span> Board</div>
       </div>
 
       <div class="flex items-center justify-between text-xs px-2 text-slate-300">
-        <span>Best: <strong id="start-best" class="text-amber-300">0</strong></span>
-        <span>Bank: <strong id="start-bank" class="text-cyan-300">0</strong> orbs</span>
+        <span>Best: <strong id="start-best" class="text-orange-300">0</strong></span>
+        <span>Bank: <strong id="start-bank" class="text-fuchsia-300">0</strong> souls</span>
       </div>
 
       <input id="player-name" type="text" maxlength="20" placeholder="Runner name"
-        class="w-full px-4 py-2.5 rounded-xl bg-slate-950/90 border border-white/20 text-sm text-white focus:outline-none focus:border-amber-400" />
+        class="w-full px-4 py-2.5 rounded-xl bg-black/75 border border-white/20 text-sm text-white focus:outline-none focus:border-orange-400" />
       <button id="btn-start"
-        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:brightness-110 text-slate-950 font-black text-lg tracking-wider shadow-xl transition active:scale-[0.98]">
-        PLAY NOW
+        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-orange-500 via-amber-500 to-purple-600 hover:brightness-110 text-white font-black text-lg tracking-wider shadow-xl transition active:scale-[0.98]">
+        ENTER THE NIGHT
       </button>
     </div>
   </div>
 
   <!-- Pause Screen -->
-  <div id="pause-overlay" class="hidden fixed inset-0 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm z-30 p-4">
-    <div class="hud-glass border border-white/20 rounded-3xl p-6 max-w-xs w-full text-center space-y-4 shadow-2xl">
-      <h2 class="text-3xl font-black text-amber-400 tracking-wider">PAUSED</h2>
-      <button id="btn-resume" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base transition">RESUME</button>
+  <div id="pause-overlay" class="hidden fixed inset-0 flex items-center justify-center bg-black/75 backdrop-blur-sm z-30 p-4">
+    <div class="hud-glass border border-orange-400/30 rounded-3xl p-6 max-w-xs w-full text-center space-y-4 shadow-2xl">
+      <h2 class="text-3xl font-black text-orange-400 tracking-wider">PAUSED</h2>
+      <button id="btn-resume" class="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-black text-base transition">RESUME</button>
       <button id="btn-restart-pause" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition">RESTART</button>
     </div>
   </div>
 
   <!-- Game Over Screen -->
-  <div id="gameover-overlay" class="hidden fixed inset-0 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm z-30 p-4">
-    <div class="hud-glass border border-rose-400/50 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+  <div id="gameover-overlay" class="hidden fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm z-30 p-4">
+    <div class="hud-glass border border-rose-500/50 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
       <div>
-        <div class="text-[10px] uppercase tracking-widest text-rose-300 font-bold">Caught on the Tracks</div>
+        <div class="text-[10px] uppercase tracking-widest text-rose-300 font-bold">Claimed by the Night</div>
         <h2 class="text-3xl font-black text-white mt-0.5">RUN OVER</h2>
       </div>
-      <div class="grid grid-cols-3 gap-2 bg-slate-950/75 rounded-2xl p-3.5 border border-white/10">
+      <div class="grid grid-cols-3 gap-2 bg-black/60 rounded-2xl p-3.5 border border-white/10">
         <div>
           <div class="text-[9px] uppercase text-slate-400 font-bold">Score</div>
-          <div id="final-score" class="text-xl font-black text-amber-400 tabular-nums">0</div>
+          <div id="final-score" class="text-xl font-black text-orange-400 tabular-nums">0</div>
         </div>
         <div>
-          <div class="text-[9px] uppercase text-slate-400 font-bold">Orbs</div>
-          <div id="final-orbs" class="text-xl font-black text-cyan-300 tabular-nums">0</div>
+          <div class="text-[9px] uppercase text-slate-400 font-bold">Souls</div>
+          <div id="final-orbs" class="text-xl font-black text-fuchsia-300 tabular-nums">0</div>
         </div>
         <div>
           <div class="text-[9px] uppercase text-slate-400 font-bold">Distance</div>
-          <div id="final-dist" class="text-xl font-black text-emerald-300 tabular-nums">0m</div>
+          <div id="final-dist" class="text-xl font-black text-lime-300 tabular-nums">0m</div>
         </div>
       </div>
-      <div id="leaderboard-box" class="text-left bg-slate-950/75 rounded-2xl p-3.5 border border-white/10 max-h-44 overflow-y-auto text-xs space-y-1">
+      <div id="leaderboard-box" class="text-left bg-black/60 rounded-2xl p-3.5 border border-white/10 max-h-44 overflow-y-auto text-xs space-y-1">
         <div class="text-slate-400">Saving score...</div>
       </div>
       <button id="btn-retry"
-        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 font-black text-lg tracking-wide transition">
+        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-orange-500 to-purple-600 hover:brightness-110 text-white font-black text-lg tracking-wide transition">
         RUN AGAIN
       </button>
     </div>
@@ -173,25 +173,25 @@
 
     const BIOMES = [
       {
-        name: 'Metro Daylight',
-        skyTop: 0x1d7ed8, skyHorizon: 0xdbeafe, fog: 0xbad9f8, fogDensity: 0.0085,
-        sunColor: 0xfffbeb, sunInt: 2.3, hemiSky: 0xdff2ff, hemiGround: 0x4b5563, hemiInt: 1.15,
-        ground: 0x475569, accent: 0x0ea5e9, curveX: 0.00025,
-        buildingPal: ['#d97757', '#e5e7eb', '#cbd5e1', '#b45309', '#64748b', '#93c5fd']
+        name: 'Haunted Metro',
+        skyTop: 0x070414, skyHorizon: 0x4c1d95, fog: 0x1d1135, fogDensity: 0.0105,
+        moonColor: 0xfef08a, moonInt: 2.0, hemiSky: 0xa855f7, hemiGround: 0x180c10, hemiInt: 0.9,
+        ground: 0x140d1f, accent: 0xf97316, curveX: 0.00032,
+        buildingPal: ['#1a102b', '#261438', '#110c1d', '#2e1836', '#1e162e', '#3b1544']
       },
       {
-        name: 'Golden Sunset',
-        skyTop: 0x4c1d95, skyHorizon: 0xfb923c, fog: 0xea9d6a, fogDensity: 0.0095,
-        sunColor: 0xfde68a, sunInt: 2.1, hemiSky: 0xfed7aa, hemiGround: 0x3b1d2a, hemiInt: 1.0,
-        ground: 0x3b2f35, accent: 0xf59e0b, curveX: -0.00038,
-        buildingPal: ['#7c2d12', '#9a3412', '#4c1d95', '#334155', '#b45309', '#6b21a8']
+        name: 'Pumpkin Ridge',
+        skyTop: 0x140604, skyHorizon: 0x9a3412, fog: 0x3b140c, fogDensity: 0.011,
+        moonColor: 0xfdba74, moonInt: 2.3, hemiSky: 0xfb923c, hemiGround: 0x1c0b18, hemiInt: 0.95,
+        ground: 0x1c0f0c, accent: 0xfacc15, curveX: -0.0004,
+        buildingPal: ['#27110d', '#1c0e14', '#33160e', '#1a0c1e', '#2e1410', '#231018']
       },
       {
-        name: 'Neon Rift',
-        skyTop: 0x060b24, skyHorizon: 0x3b1d72, fog: 0x1a1545, fogDensity: 0.011,
-        sunColor: 0xc4b5fd, sunInt: 1.5, hemiSky: 0x818cf8, hemiGround: 0x0f172a, hemiInt: 0.95,
-        ground: 0x16192c, accent: 0x22d3ee, curveX: 0.00042,
-        buildingPal: ['#1e1b4b', '#0f172a', '#1e293b', '#312e81', '#0c4a6e', '#3b0764']
+        name: 'Crypt Rift',
+        skyTop: 0x031214, skyHorizon: 0x0f766e, fog: 0x0b252a, fogDensity: 0.012,
+        moonColor: 0x86efac, moonInt: 1.8, hemiSky: 0x4ade80, hemiGround: 0x12091c, hemiInt: 0.88,
+        ground: 0x0b1619, accent: 0xc084fc, curveX: 0.00045,
+        buildingPal: ['#0b1e24', '#14122b', '#0d262b', '#1b1433', '#0f2d30', '#1f1638']
       }
     ];
 
@@ -218,7 +218,7 @@
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.16;
     document.body.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -227,6 +227,7 @@
     const camera = new THREE.PerspectiveCamera(window.innerWidth < window.innerHeight ? 72 : 58, window.innerWidth / window.innerHeight, 0.2, 220);
     camera.position.set(0, 5.8, 10.6);
 
+    // Moonlit Halloween Sky Texture
     const skyCanvas = document.createElement('canvas');
     skyCanvas.width = 4; skyCanvas.height = 256;
     const skyCtx = skyCanvas.getContext('2d');
@@ -236,28 +237,60 @@
       const top = '#' + topHex.toString(16).padStart(6, '0');
       const hor = '#' + horizHex.toString(16).padStart(6, '0');
       const grad = skyCtx.createLinearGradient(0, 0, 0, 256);
-      grad.addColorStop(0, top); grad.addColorStop(0.55, hor); grad.addColorStop(1, top);
+      grad.addColorStop(0, top); grad.addColorStop(0.56, hor); grad.addColorStop(1, top);
       skyCtx.fillStyle = grad; skyCtx.fillRect(0, 0, 4, 256);
       skyTex.needsUpdate = true; scene.background = skyTex;
     }
     updateSkyTexture(BIOMES[0].skyTop, BIOMES[0].skyHorizon);
 
+    // Stars & bats in sky
+    const starGeo = new THREE.BufferGeometry();
+    const starVerts = [];
+    for (let i = 0; i < 420; i++) {
+      starVerts.push((Math.random() - 0.5) * 260, 12 + Math.random() * 95, -40 - Math.random() * 170);
+    }
+    starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starVerts, 3));
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfde68a, size: 0.75, transparent: true, opacity: 0.8 }));
+    scene.add(stars);
+
     const hemiLight = new THREE.HemisphereLight(BIOMES[0].hemiSky, BIOMES[0].hemiGround, BIOMES[0].hemiInt);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(BIOMES[0].sunColor, BIOMES[0].sunInt);
-    sunLight.position.set(16, 28, 12);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
-    sunLight.shadow.camera.near = 2; sunLight.shadow.camera.far = 90;
-    sunLight.shadow.camera.left = -18; sunLight.shadow.camera.right = 18;
-    sunLight.shadow.camera.top = 24; sunLight.shadow.camera.bottom = -28;
-    scene.add(sunLight);
+    const moonLight = new THREE.DirectionalLight(BIOMES[0].moonColor, BIOMES[0].moonInt);
+    moonLight.position.set(-14, 30, -18);
+    moonLight.castShadow = true;
+    moonLight.shadow.mapSize.set(1024, 1024);
+    moonLight.shadow.camera.near = 2; moonLight.shadow.camera.far = 95;
+    moonLight.shadow.camera.left = -18; moonLight.shadow.camera.right = 18;
+    moonLight.shadow.camera.top = 24; moonLight.shadow.camera.bottom = -28;
+    scene.add(moonLight);
 
-    const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(10, 20, 20), new THREE.MeshBasicMaterial({ color: 0xfff3c4, fog: false }));
-    sunDisc.position.set(12, 34, -170);
-    scene.add(sunDisc);
+    // Flickering pumpkin rim light near player
+    const pumpkinGlow = new THREE.PointLight(0xf97316, 2.2, 22, 1.5);
+    pumpkinGlow.position.set(0, 2.4, 2.5);
+    scene.add(pumpkinGlow);
 
+    // Giant Harvest Moon with crater texture
+    function makeMoonTex() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 126);
+      g.addColorStop(0, '#fffbeb'); g.addColorStop(0.75, '#fde68a'); g.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = 'rgba(180, 83, 9, 0.22)';
+      for (const [x, y, r] of [[78,90,22],[162,72,15],[144,162,28],[84,172,14],[190,136,12]]) {
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+    const moonDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(16, 36),
+      new THREE.MeshBasicMaterial({ map: makeMoonTex(), fog: false, transparent: true, opacity: 0.96 })
+    );
+    moonDisc.position.set(0, 36, -185);
+    scene.add(moonDisc);
+
+    // Curved-world vertex shader
     const curveUniforms = { y: { value: 0.00105 }, x: { value: BIOMES[0].curveX } };
     function applyCurvedWorld(mat) {
       mat.onBeforeCompile = (shader) => {
@@ -284,26 +317,27 @@
     const stdMat = (opts) => applyCurvedWorld(new THREE.MeshStandardMaterial(opts));
     const basicMat = (opts) => applyCurvedWorld(new THREE.MeshBasicMaterial(opts));
 
+    // Procedural Textures
     function makeTrackTexture() {
       const c = document.createElement('canvas'); c.width = 512; c.height = 512;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = '#1e1b2e'; ctx.fillRect(0, 0, 512, 512);
       for (let i = 0; i < 6500; i++) {
-        const v = 42 + Math.floor(Math.random() * 55);
-        ctx.fillStyle = `rgb(${v},${v+3},${v+9})`;
+        const v = 24 + Math.floor(Math.random() * 38);
+        ctx.fillStyle = `rgb(${v+6},${v},${v+16})`;
         ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
       }
       for (const cx of [85, 256, 427]) {
         for (let y = 0; y < 512; y += 42) {
-          ctx.fillStyle = '#3f2e21'; ctx.fillRect(cx - 56, y, 112, 14);
-          ctx.fillStyle = '#5c4330'; ctx.fillRect(cx - 56, y + 2, 112, 4);
+          ctx.fillStyle = '#2d1c18'; ctx.fillRect(cx - 56, y, 112, 14);
+          ctx.fillStyle = '#4c2c24'; ctx.fillRect(cx - 56, y + 2, 112, 4);
         }
         for (const ox of [-36, 36]) {
-          ctx.fillStyle = '#94a3b8'; ctx.fillRect(cx + ox - 5, 0, 10, 512);
-          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(cx + ox - 2, 0, 4, 512);
+          ctx.fillStyle = '#64748b'; ctx.fillRect(cx + ox - 5, 0, 10, 512);
+          ctx.fillStyle = '#e9d5ff'; ctx.fillRect(cx + ox - 2, 0, 4, 512);
         }
       }
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.28)';
       ctx.fillRect(168, 0, 6, 512); ctx.fillRect(338, 0, 6, 512);
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
@@ -311,42 +345,42 @@
       return tex;
     }
 
-    function makeTrainSideTex(base, stripe, spray) {
+    function makeGhostTrainSideTex(base, stripe, glow) {
       const c = document.createElement('canvas'); c.width = 512; c.height = 256;
       const ctx = c.getContext('2d');
       ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 256);
-      for (let y = 162; y < 256; y += 12) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(0, y, 512, 5); }
+      for (let y = 162; y < 256; y += 12) { ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(0, y, 512, 5); }
       ctx.fillStyle = stripe; ctx.fillRect(0, 130, 512, 26);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 156, 512, 6);
-      ctx.fillStyle = spray; ctx.globalAlpha = 0.85;
-      for (let i = 0; i < 6; i++) {
-        ctx.beginPath(); ctx.ellipse(90 + i * 72, 198 + Math.sin(i * 1.9) * 16, 44, 24, (i - 2) * 0.25, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = glow; ctx.fillRect(0, 156, 512, 6);
+      // Spooky ectoplasm drips
+      ctx.fillStyle = glow; ctx.globalAlpha = 0.72;
+      for (let x = 24; x < 496; x += 48) {
+        const len = 18 + ((x * 13) % 44);
+        ctx.beginPath(); ctx.roundRect(x, 126, 12, len, 6); ctx.fill();
       }
       ctx.globalAlpha = 1;
       for (let x = 22; x < 490; x += 82) {
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(x, 38, 60, 74);
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(x + 6, 44, 48, 52);
+        ctx.fillStyle = '#070412'; ctx.fillRect(x, 38, 60, 74);
+        ctx.fillStyle = glow; ctx.globalAlpha = 0.85; ctx.fillRect(x + 6, 44, 48, 52); ctx.globalAlpha = 1;
       }
-      ctx.strokeStyle = 'rgba(15,23,42,0.7)'; ctx.lineWidth = 5;
-      ctx.strokeRect(204, 30, 96, 224);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     }
 
-    function makeTrainFrontTex(base, stripe, isMoving) {
+    function makeGhostTrainFrontTex(base, stripe, isMoving) {
       const c = document.createElement('canvas'); c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
       ctx.fillStyle = base; ctx.fillRect(0, 0, 256, 256);
-      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 256, 26);
-      ctx.fillStyle = '#020617'; ctx.fillRect(44, 32, 168, 28);
-      ctx.fillStyle = isMoving ? '#fb7185' : '#fde047';
-      ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
-      ctx.fillText(isMoving ? 'EXPRESS!' : 'AETHER LINE', 128, 52);
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(26, 70, 204, 82);
-      ctx.fillStyle = '#1e3a5f'; ctx.fillRect(36, 78, 184, 64);
+      ctx.fillStyle = '#090514'; ctx.fillRect(0, 0, 256, 26);
+      ctx.fillStyle = '#030208'; ctx.fillRect(36, 32, 184, 28);
+      ctx.fillStyle = isMoving ? '#4ade80' : '#fb923c';
+      ctx.font = 'bold 17px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(isMoving ? 'PHANTOM!' : 'MIDNIGHT 13', 128, 52);
+      ctx.fillStyle = '#070412'; ctx.fillRect(26, 70, 204, 82);
+      ctx.fillStyle = isMoving ? '#166534' : '#581c87'; ctx.fillRect(36, 78, 184, 64);
       ctx.fillStyle = stripe; ctx.fillRect(0, 162, 256, 24);
-      ctx.fillStyle = isMoving ? '#fef08a' : '#e2e8f0';
-      ctx.beginPath(); ctx.arc(54, 210, 18, 0, Math.PI * 2); ctx.arc(202, 210, 18, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#facc15'; ctx.fillRect(0, 232, 256, 24);
+      ctx.fillStyle = isMoving ? '#86efac' : '#f97316';
+      ctx.beginPath(); ctx.arc(58, 210, 18, 0, Math.PI * 2); ctx.arc(198, 210, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f97316'; ctx.fillRect(0, 232, 256, 24);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     }
 
@@ -364,8 +398,8 @@
     function makeRampTex() {
       const c = document.createElement('canvas'); c.width = 256; c.height = 512;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, 256, 512);
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = '#291538'; ctx.fillRect(0, 0, 256, 512);
+      ctx.fillStyle = '#f97316';
       for (let y = 30; y < 500; y += 84) {
         ctx.beginPath();
         ctx.moveTo(32, y+52); ctx.lineTo(128, y); ctx.lineTo(224, y+52);
@@ -375,42 +409,45 @@
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     }
 
-    function makeBuildingTex(baseColor) {
+    function makeGothicBuildingTex(baseColor) {
       const c = document.createElement('canvas'); c.width = 256; c.height = 512;
       const ctx = c.getContext('2d');
       ctx.fillStyle = baseColor; ctx.fillRect(0, 0, 256, 512);
-      for (let y = 26; y < 480; y += 44) {
-        for (let x = 20; x < 236; x += 48) {
-          const lit = Math.random() > 0.35;
-          ctx.fillStyle = '#0f172a'; ctx.fillRect(x, y, 30, 26);
-          ctx.fillStyle = lit ? (Math.random() > 0.4 ? '#fef08a' : '#7dd3fc') : '#1e293b';
-          ctx.fillRect(x + 3, y + 3, 24, 20);
+      for (let y = 28; y < 480; y += 48) {
+        for (let x = 22; x < 236; x += 48) {
+          const lit = Math.random() > 0.58;
+          ctx.fillStyle = '#070412'; ctx.fillRect(x, y, 28, 30);
+          if (lit) {
+            ctx.fillStyle = Math.random() > 0.35 ? '#fb923c' : '#c084fc';
+            ctx.fillRect(x + 4, y + 4, 20, 22);
+          }
         }
       }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     }
 
     const trackTex = makeTrackTexture();
-    const barrierHazardTex = makeHazardTex('#e11d48', '#ffffff');
-    const gateHazardTex = makeHazardTex('#f59e0b', '#0f172a');
+    const barrierHazardTex = makeHazardTex('#991b1b', '#fb923c');
+    const gateHazardTex = makeHazardTex('#581c87', '#f97316');
     const rampTex = makeRampTex();
     const trainThemes = [
-      { side: makeTrainSideTex('#0284c7', '#facc15', '#ec4899'), front: makeTrainFrontTex('#0284c7', '#facc15', false) },
-      { side: makeTrainSideTex('#15803d', '#fde047', '#38bdf8'), front: makeTrainFrontTex('#15803d', '#fde047', false) },
-      { side: makeTrainSideTex('#b91c1c', '#fbbf24', '#a855f7'), front: makeTrainFrontTex('#b91c1c', '#fbbf24', false) }
+      { side: makeGhostTrainSideTex('#3b0764', '#f97316', '#e879f9'), front: makeGhostTrainFrontTex('#3b0764', '#f97316', false) },
+      { side: makeGhostTrainSideTex('#431407', '#facc15', '#fb923c'), front: makeGhostTrainFrontTex('#431407', '#facc15', false) },
+      { side: makeGhostTrainSideTex('#134e4a', '#a855f7', '#4ade80'), front: makeGhostTrainFrontTex('#134e4a', '#a855f7', false) }
     ];
     const movingTrainTheme = {
-      side: makeTrainSideTex('#f59e0b', '#0f172a', '#ef4444'),
-      front: makeTrainFrontTex('#dc2626', '#fef08a', true)
+      side: makeGhostTrainSideTex('#1c1917', '#4ade80', '#86efac'),
+      front: makeGhostTrainFrontTex('#14532d', '#4ade80', true)
     };
 
+    // Track & Ground
     const trackGeo = new THREE.PlaneGeometry(11.4, 190, 10, 48);
     trackGeo.rotateX(-Math.PI / 2);
-    const trackMesh = new THREE.Mesh(trackGeo, stdMat({ map: trackTex, roughness: 0.9, metalness: 0.1 }));
+    const trackMesh = new THREE.Mesh(trackGeo, stdMat({ map: trackTex, roughness: 0.88, metalness: 0.14 }));
     trackMesh.position.set(0, 0, -76); trackMesh.receiveShadow = true; trackMesh.frustumCulled = false;
     scene.add(trackMesh);
 
-    const groundMat = stdMat({ color: BIOMES[0].ground, roughness: 0.95 });
+    const groundMat = stdMat({ color: BIOMES[0].ground, roughness: 0.96 });
     const sideGroundGeo = new THREE.PlaneGeometry(90, 190, 16, 40);
     sideGroundGeo.rotateX(-Math.PI / 2);
     for (const s of [-1, 1]) {
@@ -420,52 +457,112 @@
     }
 
     const curbGeo = new THREE.BoxGeometry(0.9, 0.55, 190, 1, 1, 48);
-    const curbMat = stdMat({ color: 0x94a3b8, roughness: 0.7 });
+    const curbMat = stdMat({ color: 0x3b2f4a, roughness: 0.78 });
     for (const s of [-1, 1]) {
       const curb = new THREE.Mesh(curbGeo, curbMat);
       curb.position.set(s * 5.85, 0.25, -76); curb.receiveShadow = true; curb.frustumCulled = false;
       scene.add(curb);
     }
 
+    // Helper for Jack-o'-lanterns
+    const pumpkinBodyMat = stdMat({ color: 0xea580c, emissive: 0x7c2d12, emissiveIntensity: 0.35, roughness: 0.55 });
+    const stemMat = stdMat({ color: 0x166534, roughness: 0.8 });
+    const eyeGlowMat = basicMat({ color: 0xfef08a });
+    function makeJackOLantern(scale = 1) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.55 * scale, 12, 10), pumpkinBodyMat);
+      body.scale.set(1.18, 0.88, 1.05);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * scale, 0.12 * scale, 0.28 * scale, 6), stemMat);
+      stem.position.y = 0.52 * scale;
+      const e1 = new THREE.Mesh(new THREE.BoxGeometry(0.14 * scale, 0.14 * scale, 0.08 * scale), eyeGlowMat);
+      e1.position.set(-0.2 * scale, 0.12 * scale, 0.5 * scale);
+      const e2 = e1.clone(); e2.position.x = 0.2 * scale;
+      const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.45 * scale, 0.1 * scale, 0.08 * scale), eyeGlowMat);
+      mouth.position.set(0, -0.14 * scale, 0.5 * scale);
+      g.add(body, stem, e1, e2, mouth);
+      return g;
+    }
+
+    // Gothic Towers, Dead Trees, Gravestones & Lantern Arches
     const sceneryItems = [];
-    const bldgMats = BIOMES[0].buildingPal.map(col => stdMat({ map: makeBuildingTex(col), roughness: 0.85 }));
-    const poleMat = stdMat({ color: 0x475569, metalness: 0.65, roughness: 0.35 });
+    const lanterns = [];
+    const bldgMats = BIOMES[0].buildingPal.map(col => stdMat({ map: makeGothicBuildingTex(col), roughness: 0.88 }));
+    const ironMat = stdMat({ color: 0x2e1f3d, metalness: 0.72, roughness: 0.38 });
+    const stoneMat = stdMat({ color: 0x475569, roughness: 0.92 });
     const archGeoH = new THREE.BoxGeometry(12.8, 0.32, 0.35);
-    const archGeoP = new THREE.BoxGeometry(0.32, 7.6, 0.32);
+    const archGeoP = new THREE.BoxGeometry(0.34, 7.8, 0.34);
 
     for (let i = 0; i < 14; i++) {
       const g = new THREE.Group();
       for (const s of [-1, 1]) {
-        const bw = 6 + (i * 3) % 4;
-        const bh = 10 + ((i * 7 + (s > 0 ? 5 : 2)) % 14);
+        const bw = 6.2 + (i * 3) % 4;
+        const bh = 11 + ((i * 7 + (s > 0 ? 5 : 2)) % 15);
         const bldg = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 8.5), bldgMats[(i + (s > 0 ? 2 : 0)) % bldgMats.length]);
-        bldg.position.set(s * (10.5 + bw * 0.5), bh * 0.5 - 0.1, 0);
+        bldg.position.set(s * (10.8 + bw * 0.5), bh * 0.5 - 0.1, 0);
         bldg.receiveShadow = true; bldg.frustumCulled = false;
         g.add(bldg);
+
+        // Gothic spire roof
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(bw * 0.62, 5.2, 4), ironMat);
+        spire.rotation.y = Math.PI / 4;
+        spire.position.set(s * (10.8 + bw * 0.5), bh + 2.5, 0);
+        spire.frustumCulled = false;
+        g.add(spire);
+
+        // Curb Jack-o'-lantern & gravestone
+        const jp = makeJackOLantern(0.85);
+        jp.position.set(s * 5.85, 0.85, 0); jp.frustumCulled = false;
+        g.add(jp);
+
+        if (i % 2 === 0) {
+          const grave = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.35), stoneMat);
+          grave.position.set(s * 8.4, 0.85, 2.2); grave.frustumCulled = false;
+          g.add(grave);
+        }
       }
+
       if (i % 2 === 0) {
-        const pL = new THREE.Mesh(archGeoP, poleMat); pL.position.set(-6.1, 3.8, 0); pL.frustumCulled = false;
-        const pR = new THREE.Mesh(archGeoP, poleMat); pR.position.set(6.1, 3.8, 0); pR.frustumCulled = false;
-        const beam = new THREE.Mesh(archGeoH, poleMat); beam.position.set(0, 7.5, 0); beam.frustumCulled = false;
-        const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.18), basicMat({ color: 0xfef08a }));
-        glowStrip.position.set(0, 7.28, 0.15); glowStrip.frustumCulled = false;
-        g.add(pL, pR, beam, glowStrip);
+        const pL = new THREE.Mesh(archGeoP, ironMat); pL.position.set(-6.1, 3.9, 0); pL.frustumCulled = false;
+        const pR = new THREE.Mesh(archGeoP, ironMat); pR.position.set(6.1, 3.9, 0); pR.frustumCulled = false;
+        const beam = new THREE.Mesh(archGeoH, ironMat); beam.position.set(0, 7.6, 0); beam.frustumCulled = false;
+        const swing = new THREE.Group();
+        swing.position.set(0, 7.45, 0);
+        const lamp = makeJackOLantern(0.68);
+        lamp.position.y = -0.85;
+        swing.add(lamp);
+        g.add(pL, pR, beam, swing);
+        lanterns.push(swing);
       }
       g.position.z = -i * 12.5 + 10;
       scene.add(g); sceneryItems.push(g);
     }
 
+    // Floating Bats
+    const bats = [];
+    const batMat = new THREE.MeshBasicMaterial({ color: 0x090412, side: THREE.DoubleSide });
+    for (let i = 0; i < 18; i++) {
+      const bat = new THREE.Group();
+      const wL = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.22), batMat);
+      const wR = wL.clone();
+      wL.position.x = -0.28; wR.position.x = 0.28;
+      bat.add(wL, wR);
+      bat.position.set((Math.random() - 0.5) * 44, 9 + Math.random() * 14, -20 - Math.random() * 110);
+      bat.userData = { phase: Math.random() * 6.28, speed: 5 + Math.random() * 6, wL, wR };
+      scene.add(bat); bats.push(bat);
+    }
+
+    // Articulated Halloween Runner
     function createRunner() {
       const root = new THREE.Group();
       const body = new THREE.Group();
       root.add(body);
 
-      const jacketMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 });
-      const denimMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.7 });
+      const jacketMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.42 });
+      const denimMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.72 });
       const skinMat = new THREE.MeshStandardMaterial({ color: 0xfdba74, roughness: 0.6 });
-      const visorMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.6 });
-      const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
-      const packMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.35 });
+      const visorMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf97316, emissiveIntensity: 0.9 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.4 });
+      const packMat = new THREE.MeshStandardMaterial({ color: 0x2e1065, metalness: 0.6, roughness: 0.35 });
 
       const torso = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.86, 0.42), jacketMat);
       torso.position.y = 1.16; torso.castShadow = true; body.add(torso);
@@ -473,17 +570,20 @@
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 14), skinMat);
       head.position.set(0, 1.82, 0); head.castShadow = true; body.add(head);
 
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
-      cap.position.set(0, 1.86, 0);
+      // Witch/Runner pointed hat
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.06, 18), new THREE.MeshStandardMaterial({ color: 0x1e1035 }));
+      brim.position.set(0, 2.04, 0);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.78, 14), new THREE.MeshStandardMaterial({ color: 0x3b0764 }));
+      cone.position.set(0, 2.42, 0.05); cone.rotation.x = 0.22;
       const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.11, 0.12), visorMat);
       visor.position.set(0, 1.82, -0.24);
-      body.add(cap, visor);
+      body.add(brim, cone, visor);
 
       const pack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.62, 0.24), packMat);
       pack.position.set(0, 1.2, 0.28); body.add(pack);
 
-      const flameMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 });
-      const flameL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.85, 8), flameMat);
+      const flameMat = new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.92 });
+      const flameL = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.95, 8), flameMat);
       flameL.rotation.x = Math.PI; flameL.position.set(-0.15, 0.58, 0.3); flameL.visible = false;
       const flameR = flameL.clone(); flameR.position.x = 0.15;
       body.add(flameL, flameR);
@@ -505,12 +605,12 @@
       body.add(lArm.p, rArm.p, lLeg.p, rLeg.p);
 
       const board = new THREE.Group();
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.11, 1.95), new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.75, metalness: 0.5 }));
-      const glow = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 1.5), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.12, 2.0), new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x9a3412, emissiveIntensity: 0.8, metalness: 0.5 }));
+      const glow = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 1.55), new THREE.MeshBasicMaterial({ color: 0xd8b4fe }));
       glow.position.y = -0.05; board.add(deck, glow); board.position.y = 0.14; board.visible = false;
       root.add(board);
 
-      const shadowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.68, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.36, depthWrite: false }));
+      const shadowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.7, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false }));
       shadowDisc.rotation.x = -Math.PI / 2; shadowDisc.position.y = 0.04;
       scene.add(shadowDisc);
       scene.add(root);
@@ -519,11 +619,13 @@
     }
     const runner = createRunner();
 
+    // Pumpkin Chaser Drone
     const chaser = new THREE.Group();
-    const droneBody = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.25 }));
-    const droneEye = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
-    droneEye.position.set(0, 0, -0.42);
-    const droneRing = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: 0xfb7185 }));
+    const droneBody = new THREE.Mesh(new THREE.SphereGeometry(0.56, 16, 14), new THREE.MeshStandardMaterial({ color: 0xea580c, emissive: 0x7c2d12, emissiveIntensity: 0.55 }));
+    droneBody.scale.set(1.15, 0.9, 1.05);
+    const droneEye = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+    droneEye.position.set(0, 0, -0.46);
+    const droneRing = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
     droneRing.rotation.x = Math.PI / 2;
     chaser.add(droneBody, droneEye, droneRing);
     chaser.position.set(0, 1.8, 3.8);
@@ -531,46 +633,45 @@
 
     const shockwaveMesh = new THREE.Mesh(
       new THREE.RingGeometry(0.6, 1.05, 32),
-      new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+      new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0 })
     );
     shockwaveMesh.rotation.x = -Math.PI / 2;
     scene.add(shockwaveMesh);
 
-    const coinGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.14, 14);
-    coinGeo.rotateX(Math.PI / 2);
-    const coinMat = stdMat({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.85, roughness: 0.2 });
+    const coinGeo = new THREE.OctahedronGeometry(0.45, 0);
+    const coinMat = stdMat({ color: 0xe879f9, emissive: 0xa855f7, emissiveIntensity: 0.65, metalness: 0.65, roughness: 0.22 });
 
     const rampShape = new THREE.Shape();
     rampShape.moveTo(0, 0); rampShape.lineTo(RAMP_LEN, 0); rampShape.lineTo(RAMP_LEN, TRAIN_HEIGHT); rampShape.closePath();
     const rampGeo = new THREE.ExtrudeGeometry(rampShape, { depth: TRAIN_WIDTH, bevelEnabled: false });
     rampGeo.translate(-RAMP_LEN / 2, 0, -TRAIN_WIDTH / 2); rampGeo.rotateY(Math.PI / 2);
     const rampDeckMat = stdMat({ map: rampTex, roughness: 0.6 });
-    const rampSideMat = stdMat({ color: 0x475569, roughness: 0.8 });
+    const rampSideMat = stdMat({ color: 0x2e1065, roughness: 0.82 });
 
-    const barrierMat = stdMat({ map: barrierHazardTex, roughness: 0.5 });
-    const gateBarMat = stdMat({ map: gateHazardTex, roughness: 0.5 });
-    const postMat = stdMat({ color: 0x64748b, metalness: 0.6, roughness: 0.4 });
-    const roofMat = stdMat({ color: 0x475569, roughness: 0.65, metalness: 0.35 });
+    const barrierMat = stdMat({ map: barrierHazardTex, roughness: 0.55 });
+    const gateBarMat = stdMat({ map: gateHazardTex, roughness: 0.55 });
+    const postMat = stdMat({ color: 0x475569, metalness: 0.65, roughness: 0.4 });
+    const roofMat = stdMat({ color: 0x2e1065, roughness: 0.68, metalness: 0.35 });
 
     const powerColors = {
-      magnet: { c: 0xef4444, label: 'MAGNET' },
-      jetpack: { c: 0x38bdf8, label: 'JETPACK' },
-      sneakers: { c: 0x84cc16, label: 'SUPER JUMP' },
-      x2: { c: 0xfbbf24, label: '2X SCORE' }
+      magnet: { c: 0xef4444, label: 'SOUL MAGNET' },
+      jetpack: { c: 0xc084fc, label: 'PHANTOM JET' },
+      sneakers: { c: 0x4ade80, label: 'WITCH JUMP' },
+      x2: { c: 0xf97316, label: '2X HARVEST' }
     };
 
     function createTrainMesh(len, isMoving) {
       const th = isMoving ? movingTrainTheme : trainThemes[Math.floor(Math.random() * trainThemes.length)];
       const mats = [
-        stdMat({ map: th.side, roughness: 0.45 }), stdMat({ map: th.side, roughness: 0.45 }),
+        stdMat({ map: th.side, roughness: 0.46 }), stdMat({ map: th.side, roughness: 0.46 }),
         roofMat, roofMat,
-        stdMat({ map: th.front, roughness: 0.4 }), stdMat({ map: th.front, roughness: 0.4 })
+        stdMat({ map: th.front, roughness: 0.42 }), stdMat({ map: th.front, roughness: 0.42 })
       ];
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(TRAIN_WIDTH, TRAIN_HEIGHT, len, 1, 1, Math.ceil(len / 5)), mats);
       mesh.position.y = TRAIN_HEIGHT / 2;
       mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
       if (isMoving) {
-        const beam = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 4.5), basicMat({ color: 0xfef08a, transparent: true, opacity: 0.25, side: THREE.DoubleSide }));
+        const beam = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 4.8), basicMat({ color: 0x4ade80, transparent: true, opacity: 0.28, side: THREE.DoubleSide }));
         beam.rotation.x = -Math.PI / 2; beam.position.set(0, -TRAIN_HEIGHT / 2 + 0.08, len / 2 + 2.4);
         mesh.add(beam);
       }
@@ -610,12 +711,13 @@
     function createPowerupMesh(kind) {
       const g = new THREE.Group();
       const color = powerColors[kind].c;
-      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), stdMat({ color, emissive: color, emissiveIntensity: 0.7, metalness: 0.4, roughness: 0.2 }));
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.06, 8, 22), basicMat({ color: 0xffffff }));
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), stdMat({ color, emissive: color, emissiveIntensity: 0.78, metalness: 0.4, roughness: 0.2 }));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.06, 8, 22), basicMat({ color: 0xfef08a }));
       core.frustumCulled = false; ring.frustumCulled = false;
       g.add(core, ring); return g;
     }
 
+    // Audio
     let audioCtx = null, muted = false, beatTimer = 0, beatStep = 0;
     function ensureAudio() {
       if (!audioCtx && !muted) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} }
@@ -633,9 +735,9 @@
       } catch (_) {}
     }
     function playBeat() {
-      const bass = [55, 55, 65.4, 55, 73.4, 55, 65.4, 49];
-      if (beatStep % 2 === 0) tone(bass[(beatStep / 2) % bass.length], 0.14, 'triangle', 0.035);
-      else tone(1800, 0.03, 'square', 0.008);
+      const bass = [55, 51.9, 65.4, 51.9, 73.4, 65.4, 55, 49];
+      if (beatStep % 2 === 0) tone(bass[(beatStep / 2) % bass.length], 0.16, 'sawtooth', 0.025);
+      else tone(1520, 0.03, 'square', 0.008);
       beatStep++;
     }
 
@@ -689,7 +791,7 @@
       const mesh = createTrainMesh(len, moving);
       mesh.position.set(LANE_X[laneIdx], TRAIN_HEIGHT / 2, centerZ);
       scene.add(mesh);
-      entities.push({ type: moving ? 'moving_train' : 'train', lane: laneIdx, x: LANE_X[laneIdx], z: centerZ, halfLen: len / 2, mesh, nearMissed: false, speedMul: moving ? 0.52 : 0 });
+      entities.push({ type: moving ? 'moving_train' : 'train', lane: laneIdx, x: LANE_X[laneIdx], z: centerZ, halfLen: len / 2, mesh, speedMul: moving ? 0.52 : 0 });
       if (withRamp && !moving) {
         const rampZ = centerZ + len / 2 + RAMP_LEN / 2;
         const rMesh = createRampMesh();
@@ -702,12 +804,12 @@
 
     function addBarrier(laneIdx, z) {
       const mesh = createBarrierMesh(); mesh.position.set(LANE_X[laneIdx], 0, z); scene.add(mesh);
-      entities.push({ type: 'barrier', lane: laneIdx, x: LANE_X[laneIdx], z, halfLen: 0.45, mesh, nearMissed: false });
+      entities.push({ type: 'barrier', lane: laneIdx, x: LANE_X[laneIdx], z, halfLen: 0.45, mesh });
     }
 
     function addGate(laneIdx, z) {
       const mesh = createGateMesh(); mesh.position.set(LANE_X[laneIdx], 0, z); scene.add(mesh);
-      entities.push({ type: 'gate', lane: laneIdx, x: LANE_X[laneIdx], z, halfLen: 0.55, mesh, nearMissed: false });
+      entities.push({ type: 'gate', lane: laneIdx, x: LANE_X[laneIdx], z, halfLen: 0.55, mesh });
     }
 
     function maybeSpawnPowerup(laneIdx, z, y = 1.25) {
@@ -790,7 +892,7 @@
       if (playerY <= getSupportHeight() + 0.16) {
         playerVy = activePowers.sneakers > 0 ? 20.5 : 14.5;
         rolling = false; rollTimer = 0;
-        spawnBurst3D(playerX, playerY + 0.1, 0, 0xe2e8f0, 6);
+        spawnBurst3D(playerX, playerY + 0.1, 0, 0xc084fc, 6);
         tone(360, 0.12, 'sine', 0.07, 640);
       }
     }
@@ -809,7 +911,7 @@
       boardActive = true; boardTimer = 18;
       runner.board.visible = true;
       document.getElementById('btn-board').classList.add('board-active');
-      showToast('HOVERBOARD DEPLOYED!');
+      showToast('PHANTOM BOARD DEPLOYED!');
       tone(520, 0.2, 'triangle', 0.09, 880);
     }
 
@@ -818,7 +920,7 @@
       shockwaveMesh.position.set(playerX, Math.max(0.2, playerY + 0.5), 0);
       for (const e of entities) {
         if (e.z > -34 && e.z < 10 && (e.type === 'barrier' || e.type === 'gate' || e.type === 'moving_train')) {
-          spawnBurst3D(e.x, 1.4, e.z, 0x22d3ee, 10);
+          spawnBurst3D(e.x, 1.4, e.z, 0xf97316, 10);
           scene.remove(e.mesh); e.destroyed = true;
         }
       }
@@ -837,8 +939,8 @@
       }
       if (severity === 'scrape' && stumbleTimer <= 0) {
         stumbleTimer = 5.5; invulnTimer = 1.1; shake = 0.35;
-        spawnBurst3D(playerX, playerY + 1.1, 0, 0xfbbf24, 12);
-        showToast('WATCH OUT! INSPECTOR CLOSING IN');
+        spawnBurst3D(playerX, playerY + 1.1, 0, 0xf97316, 12);
+        showToast('WATCH OUT! PUMPKIN DRONE CLOSING');
         tone(150, 0.22, 'sawtooth', 0.09, 80);
         return;
       }
@@ -851,7 +953,7 @@
       updateSkyTexture(b.skyTop, b.skyHorizon);
       scene.fog.color.setHex(b.fog); scene.fog.density = b.fogDensity;
       hemiLight.color.setHex(b.hemiSky); hemiLight.groundColor.setHex(b.hemiGround); hemiLight.intensity = b.hemiInt;
-      sunLight.color.setHex(b.sunColor); sunLight.intensity = b.sunInt;
+      moonLight.color.setHex(b.moonColor); moonLight.intensity = b.moonInt;
       groundMat.color.setHex(b.ground); curveUniforms.x.value = b.curveX;
       document.getElementById('hud-biome').textContent = b.name;
     }
@@ -862,26 +964,25 @@
       const effect = document.getElementById('director-effect');
       try {
         const res = await fetch('/api/ai/director', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ biome: BIOMES[biomeIdx].name, day: Math.max(1, Math.floor(dist / 120) + 1), hp: boardActive ? 100 : 60 })
         });
         const data = await res.json();
-        text.textContent = data.title || data.event || data.narrative || 'Aether signal shifted the rails!';
+        text.textContent = data.title || data.event || data.narrative || 'Aether hex shifted the rails!';
       } catch (_) {
-        text.textContent = manual ? 'Manual twist: rails warped & orbs surged!' : 'Rift wind ahead — stay sharp!';
+        text.textContent = manual ? 'Hex twist: rails warped & souls surged!' : 'Midnight fog ahead — stay sharp!';
       }
       applyBiome(biomeIdx + 1);
       const twist = Math.random();
       if (twist < 0.45) {
         activePowers.x2 = Math.max(activePowers.x2, 12);
-        effect.textContent = 'Effect: 2X Score Multiplier + Surge';
+        effect.textContent = 'Effect: 2X Soul Harvest';
       } else if (twist < 0.78) {
         activePowers.magnet = Math.max(activePowers.magnet, 14);
-        effect.textContent = 'Effect: Aether Magnet Activated';
+        effect.textContent = 'Effect: Soul Magnet Activated';
       } else {
         speed = Math.min(48, speed + 2.5);
-        effect.textContent = 'Effect: Express Speed Surge';
+        effect.textContent = 'Effect: Phantom Express Surge';
       }
       banner.classList.remove('hidden');
       clearTimeout(triggerDirector._t);
@@ -908,7 +1009,7 @@
       document.getElementById('hud').classList.remove('hidden');
       document.getElementById('btn-board').classList.remove('board-active');
       state = 'playing';
-      showToast('GO! GO! GO!');
+      showToast('HAPPY HAUNTING!');
     }
 
     function setPaused(p) {
@@ -920,7 +1021,7 @@
       if (state === 'over') return;
       state = 'over';
       shake = 0.85; boardActive = false; runner.board.visible = false;
-      spawnBurst3D(playerX, playerY + 1.1, 0, 0xf43f5e, 26);
+      spawnBurst3D(playerX, playerY + 1.1, 0, 0xf97316, 28);
       tone(120, 0.42, 'sawtooth', 0.14, 42);
       const finalScore = Math.floor(score);
       if (finalScore > bestScore) { bestScore = finalScore; localStorage.setItem('aether_best', String(bestScore)); }
@@ -944,9 +1045,9 @@
         const data = await res.json();
         const rows = Array.isArray(data) ? data : (data.entries || data.leaderboard || []);
         box.innerHTML = rows.length
-          ? '<div class="text-amber-400 font-black mb-1 uppercase tracking-wider text-[10px]">Top Runners</div>' +
+          ? '<div class="text-orange-400 font-black mb-1 uppercase tracking-wider text-[10px]">Top Runners</div>' +
             rows.slice(0, 6).map((r, i) =>
-              `<div class="flex justify-between py-1 border-b border-white/10"><span>#${i + 1} ${r.player || r.player_name || 'Runner'}</span><span class="text-amber-300 font-bold tabular-nums">${r.score ?? 0}</span></div>`
+              `<div class="flex justify-between py-1 border-b border-white/10"><span>#${i + 1} ${r.player || r.player_name || 'Runner'}</span><span class="text-orange-300 font-bold tabular-nums">${r.score ?? 0}</span></div>`
             ).join('')
           : '<div class="text-slate-400">No scores yet.</div>';
       } catch (_) {
@@ -957,18 +1058,17 @@
     function renderPowerHud() {
       const wrap = document.getElementById('powerup-hud');
       const items = [];
-      if (boardActive) items.push({ label: 'HOVERBOARD', pct: Math.max(0, (boardTimer / 18) * 100), color: 'bg-cyan-400' });
+      if (boardActive) items.push({ label: 'PHANTOM BOARD', pct: Math.max(0, (boardTimer / 18) * 100), color: 'bg-orange-400' });
       for (const k of ['jetpack', 'magnet', 'sneakers', 'x2']) {
-        if (activePowers[k] > 0) items.push({ label: powerColors[k].label, pct: Math.min(100, (activePowers[k] / 14) * 100), color: 'bg-amber-400' });
+        if (activePowers[k] > 0) items.push({ label: powerColors[k].label, pct: Math.min(100, (activePowers[k] / 14) * 100), color: 'bg-fuchsia-400' });
       }
       wrap.innerHTML = items.map(it =>
-        `<div class="hud-glass rounded-lg px-2.5 py-1 border border-white/15"><div class="flex justify-between text-[9px] font-black tracking-wider text-white mb-0.5"><span>${it.label}</span></div><div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden"><div class="h-full ${it.color}" style="width:${it.pct}%"></div></div></div>`
+        `<div class="hud-glass rounded-lg px-2.5 py-1 border border-white/15"><div class="flex justify-between text-[9px] font-black tracking-wider text-white mb-0.5"><span>${it.label}</span></div><div class="h-1.5 w-full bg-slate-900 rounded-full overflow-hidden"><div class="h-full ${it.color}" style="width:${it.pct}%"></div></div></div>`
       ).join('');
       const mult = (activePowers.x2 > 0 ? 2 : 1) + Math.min(3, Math.floor(dist / 350));
       document.getElementById('hud-mult').textContent = 'x' + mult;
     }
 
-    // Input wiring
     window.addEventListener('keydown', (e) => {
       if (document.activeElement === document.getElementById('player-name')) return;
       if (['ArrowLeft', 'KeyA'].includes(e.code)) switchLane(-1);
@@ -1010,13 +1110,23 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Main loop
     let prevTime = performance.now();
     function animate(now) {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - prevTime) / 1000);
       prevTime = now;
       timeNow += dt;
+
+      // Flickering lantern & bat animations
+      pumpkinGlow.intensity = 1.9 + Math.sin(timeNow * 13) * 0.45 + Math.cos(timeNow * 29) * 0.2;
+      lanterns.forEach((l, i) => { l.rotation.z = Math.sin(timeNow * 2.6 + i) * 0.16; });
+      bats.forEach((bat) => {
+        const u = bat.userData;
+        bat.position.x += Math.cos(timeNow * 1.4 + u.phase) * dt * u.speed;
+        bat.position.y += Math.sin(timeNow * 2.2 + u.phase) * dt * 1.4;
+        const flap = Math.sin(timeNow * 18 + u.phase) * 0.65;
+        u.wL.rotation.z = flap; u.wR.rotation.z = -flap;
+      });
 
       if (state === 'title') {
         trackTex.offset.y -= dt * 0.45;
@@ -1066,7 +1176,6 @@
         }
         if (rolling) { rollTimer -= dt; if (rollTimer <= 0) rolling = false; }
 
-        // Scroll scenery
         for (const g of sceneryItems) {
           g.position.z += dz;
           if (g.position.z > DESPAWN_Z) g.position.z -= 175;
@@ -1074,7 +1183,6 @@
         nextWaveZ += dz;
         while (nextWaveZ > SPAWN_Z) spawnNextWave();
 
-        // Update entities & collisions
         for (const e of entities) {
           const moveSpeed = e.type === 'moving_train' ? dz * 1.45 : dz;
           e.z += moveSpeed;
@@ -1098,7 +1206,6 @@
         }
         entities = entities.filter(e => { if (e.z - e.halfLen > DESPAWN_Z) { scene.remove(e.mesh); return false; } return true; });
 
-        // Update coins
         for (const c of coins) {
           c.z += dz;
           if (c.hit) continue;
@@ -1114,13 +1221,12 @@
             c.hit = true; scene.remove(c.mesh);
             orbsRun++; coinStreak++; coinStreakTimer = 1.4;
             score += 50 * mult;
-            spawnBurst3D(c.x, c.y, c.z, 0xfacc15, 5);
+            spawnBurst3D(c.x, c.y, c.z, 0xe879f9, 5);
             tone(Math.min(1400, 620 + coinStreak * 45), 0.07, 'sine', 0.06);
           }
         }
         coins = coins.filter(c => !c.hit && c.z < DESPAWN_Z);
 
-        // Update powerups
         for (const p of powerups) {
           p.z += dz; p.mesh.position.z = p.z;
           p.mesh.rotation.y += dt * 2.6; p.mesh.children[1].rotation.x += dt * 3.1;
@@ -1135,13 +1241,12 @@
         }
         powerups = powerups.filter(p => !p.hit && p.z < DESPAWN_Z);
 
-        // Runner pose
         runner.root.position.set(playerX, playerY, 0);
         runner.root.rotation.z = lean;
         runner.shadowDisc.position.set(playerX, supportY + 0.05, 0);
         const jetOn = activePowers.jetpack > 0;
         runner.flameL.visible = runner.flameR.visible = jetOn;
-        runner.shoeMat.color.setHex(activePowers.sneakers > 0 ? 0x84cc16 : 0xf8fafc);
+        runner.shoeMat.color.setHex(activePowers.sneakers > 0 ? 0x4ade80 : 0xa855f7);
 
         if (jetOn) {
           runner.body.rotation.x = 0.55;
@@ -1157,14 +1262,13 @@
           runner.lArm.rotation.x = -sw * 0.75; runner.rArm.rotation.x = sw * 0.75;
         }
 
-        // Chaser drone
         const chaserZ = stumbleTimer > 0 ? 2.15 : 4.2 + Math.sin(timeNow * 2) * 0.4;
         chaser.position.x += (playerX - chaser.position.x) * Math.min(1, dt * 8);
         chaser.position.y = playerY + 1.85 + Math.sin(timeNow * 6) * 0.25;
         chaser.position.z += (chaserZ - chaser.position.z) * Math.min(1, dt * 5);
         chaser.children[2].rotation.z += dt * 10;
+        pumpkinGlow.position.set(playerX, playerY + 2.2, 1.5);
 
-        // Camera follow
         const camY = activePowers.jetpack > 0 ? playerY + 3.2 : 5.4 + playerY * 0.55;
         const camZ = activePowers.jetpack > 0 ? 12.2 : 9.8;
         camera.position.x += (playerX * 0.58 - camera.position.x) * Math.min(1, dt * 7);
