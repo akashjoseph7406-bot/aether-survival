@@ -438,3 +438,11 @@ def submit_score(payload: ScoreSubmission) -> LeaderboardEntry:
 async def dragon_game():
     return FileResponse("static/dragon.html")
 
+
+@app.get("/offline", response_class=HTMLResponse)
+async def offline_dragon():
+    return FileResponse("static/offline-dragon.html")
+
+@app.exception_handler(404)
+async def custom_404_handler(request, exc):
+    return FileResponse("static/offline-dragon.html", status_code=404)

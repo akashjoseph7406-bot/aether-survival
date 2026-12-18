@@ -1,0 +1,252 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>404 - Signal Lost | Aether Wyrm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.183.2/build/three.module.min.js"
+      }
+    }
+  </script>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; touch-action: none; background: #05070f; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #white-flash { opacity: 0; pointer-events: none; transition: opacity 0.65s ease-in; }
+    #white-flash.active { opacity: 1; }
+  </style>
+</head>
+<body class="text-slate-100 font-sans select-none">
+
+  <div id="white-flash" class="fixed inset-0 bg-white z-50"></div>
+
+  <!-- Top Status Bar -->
+  <div class="fixed inset-x-0 top-0 p-4 flex items-start justify-between pointer-events-none z-20 gap-3">
+    <div class="bg-slate-950/75 backdrop-blur border border-white/15 rounded-2xl px-4 py-2.5 shadow-xl">
+      <div class="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest">
+        <span id="net-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+        <span id="net-label" class="text-rose-300">404 • Offline — Fly Until Reconnected</span>
+      </div>
+      <div class="flex items-center gap-4 mt-1 text-xs text-slate-300 tabular-nums">
+        <span>Dodged: <strong id="hud-score" class="text-amber-400">0</strong></span>
+        <span>Mountains: <strong id="hud-peaks" class="text-cyan-300">0</strong></span>
+        <span>Ping: <strong id="hud-status" class="text-slate-400">Checking...</strong></span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btn-sim-online" class="px-3 py-2 rounded-xl bg-white/90 hover:bg-white text-slate-950 text-xs font-black shadow-lg transition">
+        Simulate Reconnect
+      </button>
+    </div>
+  </div>
+
+  <!-- Center Hint (fades on first move) -->
+  <div id="hint-card" class="fixed inset-x-0 bottom-6 flex justify-center pointer-events-none z-20 px-4">
+    <div class="bg-slate-950/75 backdrop-blur border border-white/15 rounded-2xl px-4 py-2 text-xs text-slate-200 text-center">
+      <strong class="text-amber-300">A/D or Left/Right</strong> Bank • <strong class="text-amber-300">W/S or Up/Down</strong> Altitude • <strong class="text-cyan-300">Space</strong> Fire Breath
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0b1224, 0.011);
+    scene.background = new THREE.Color(0x070b18);
+
+    const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.2, 260);
+    camera.position.set(0, 5.5, 12.5);
+
+    scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 1.1));
+    const dirLight = new THREE.DirectionalLight(0xe2e8f0, 2.0);
+    dirLight.position.set(14, 28, -18);
+    scene.add(dirLight);
+
+    // Dragon rig
+    const dragon = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35, roughness: 0.35 });
+    const wingMat = new THREE.MeshStandardMaterial({ color: 0x818cf8, side: THREE.DoubleSide, roughness: 0.45 });
+    const torso = new THREE.Mesh(new THREE.ConeGeometry(0.7, 3.0, 8), bodyMat);
+    torso.rotation.x = -Math.PI / 2;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.52, 1.05), bodyMat);
+    head.position.set(0, 0.28, -1.65);
+    const mkWing = (side) => {
+      const p = new THREE.Group();
+      p.position.set(side * 0.45, 0.2, -0.15);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 1.35), wingMat);
+      m.position.set(side * 1.7, 0, 0.35);
+      p.add(m);
+      return p;
+    };
+    const wL = mkWing(-1), wR = mkWing(1);
+    dragon.add(torso, head, wL, wR);
+    scene.add(dragon);
+
+    // White Loophole (Wormhole Portal) - hidden until online
+    const loophole = new THREE.Group();
+    const outerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(6.2, 0.65, 16, 48),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    const coreDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(5.9, 40),
+      new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+    );
+    loophole.add(outerRing, coreDisc);
+    loophole.position.set(0, 4.5, -140);
+    loophole.visible = false;
+    scene.add(loophole);
+
+    const mountainMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95, flatShading: true });
+    const fireMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+
+    let px = 0, py = 4.2, vx = 0, vy = 0;
+    let score = 0, peaksDodged = 0, spawnTimer = 0.2, tNow = 0;
+    let reconnecting = false, portalZ = -140;
+    let keys = {};
+    let mountains = [], fireballs = [];
+
+    function spawnMountainPair() {
+      const z = -155;
+      const gapX = (Math.random() - 0.5) * 14;
+      const gapY = 1.5 + Math.random() * 8;
+      for (const side of [-1, 1]) {
+        const h = 28 + Math.random() * 18;
+        const r = 6.5 + Math.random() * 4.5;
+        const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), mountainMat);
+        const x = gapX + side * (r + 5.6);
+        m.position.set(x, gapY - h * 0.22, z);
+        scene.add(m);
+        mountains.push({ mesh: m, x, y: gapY, z, r: r * 0.72, passed: false });
+      }
+    }
+
+    function shootFire() {
+      if (reconnecting) return;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), fireMat);
+      m.position.set(px, py, -2.2);
+      scene.add(m);
+      fireballs.push({ mesh: m, x: px, y: py, z: -2.2, life: 1.8 });
+    }
+
+    function beginPortalReload() {
+      if (reconnecting) return;
+      reconnecting = true;
+      loophole.visible = true;
+      portalZ = -75;
+      loophole.position.set(px, py, portalZ);
+      document.getElementById('net-dot').className = 'w-2.5 h-2.5 rounded-full bg-white';
+      document.getElementById('net-label').textContent = 'ONLINE — Entering White Loophole...';
+      document.getElementById('net-label').className = 'text-white';
+      document.getElementById('hud-status').textContent = 'Connected';
+      setTimeout(() => document.getElementById('white-flash').classList.add('active'), 850);
+      setTimeout(() => {
+        const target = new URLSearchParams(location.search).get('next') || '/';
+        location.replace(target);
+      }, 1550);
+    }
+
+    async function checkConnectivity() {
+      if (reconnecting) return;
+      const statusEl = document.getElementById('hud-status');
+      if (!navigator.onLine) {
+        statusEl.textContent = 'No network';
+        return;
+      }
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 2200);
+        const res = await fetch('/healthz', { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(timer);
+        if (res.ok) beginPortalReload();
+        else statusEl.textContent = 'HTTP ' + res.status;
+      } catch (_) {
+        statusEl.textContent = 'Unreachable';
+      }
+    }
+
+    setInterval(checkConnectivity, 3500);
+    window.addEventListener('online', checkConnectivity);
+    document.getElementById('btn-sim-online').addEventListener('click', beginPortalReload);
+
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      document.getElementById('hint-card').classList.add('hidden');
+      if (e.code === 'Space') { e.preventDefault(); shootFire(); }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    let prev = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now; tNow += dt;
+
+      const ax = (keys['ArrowRight'] || keys['KeyD'] ? 1 : 0) - (keys['ArrowLeft'] || keys['KeyA'] ? 1 : 0);
+      const ay = (keys['ArrowUp'] || keys['KeyW'] ? 1 : 0) - (keys['ArrowDown'] || keys['KeyS'] ? 1 : 0);
+      vx += (ax * 22 - vx) * Math.min(1, dt * 8);
+      vy += (ay * 16 - vy) * Math.min(1, dt * 8);
+      px = Math.max(-13, Math.min(13, px + vx * dt));
+      py = Math.max(-1, Math.min(12, py + vy * dt));
+
+      const flap = Math.sin(tNow * (reconnecting ? 18 : 10)) * 0.6;
+      wL.rotation.z = -flap; wR.rotation.z = flap;
+      dragon.position.set(px, py, 0);
+      dragon.rotation.z = -vx * 0.035;
+      dragon.rotation.x = vy * 0.025;
+
+      const dz = (reconnecting ? 78 : 38) * dt;
+      if (!reconnecting) {
+        score += dz * 1.2;
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) { spawnMountainPair(); spawnTimer = 1.05; }
+      } else {
+        portalZ += dz * 1.15;
+        loophole.position.set(px * 0.9, py * 0.9, portalZ);
+        outerRing.rotation.z += dt * 4.5;
+        camera.fov = Math.min(115, camera.fov + dt * 55);
+        camera.updateProjectionMatrix();
+      }
+
+      for (const f of fireballs) {
+        f.z -= dt * 95; f.life -= dt; f.mesh.position.z = f.z;
+      }
+      fireballs = fireballs.filter(f => { if (f.life <= 0) { scene.remove(f.mesh); return false; } return true; });
+
+      for (const m of mountains) {
+        m.z += dz; m.mesh.position.z = m.z;
+        if (!m.passed && m.z > 2) { m.passed = true; peaksDodged++; }
+        if (!reconnecting && Math.abs(m.z) < 2.2 && Math.hypot(px - m.x, py - m.y) < m.r * 0.62) {
+          // Soft bounce/reset in offline mode instead of hard freeze
+          px = 0; py = 5; score = Math.max(0, score - 150);
+        }
+      }
+      mountains = mountains.filter(m => { if (m.z > 24) { scene.remove(m.mesh); return false; } return true; });
+
+      camera.position.x += (px * 0.6 - camera.position.x) * Math.min(1, dt * 6);
+      camera.position.y += (py + 2.3 - camera.position.y) * Math.min(1, dt * 6);
+      camera.lookAt(px * 0.4, py + 0.4, -24);
+
+      document.getElementById('hud-score').textContent = Math.floor(score);
+      document.getElementById('hud-peaks').textContent = peaksDodged;
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
