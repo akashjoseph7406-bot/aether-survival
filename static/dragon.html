@@ -1,0 +1,600 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>AETHER WYRM 3D - Dragon Flight</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.183.2/build/three.module.min.js"
+      }
+    }
+  </script>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; touch-action: none; background: #0c0a09; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    .hud-glass { background: rgba(12, 10, 18, 0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    @keyframes toastIn { from { transform: translateY(-14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .toast-in { animation: toastIn 0.25s ease-out; }
+  </style>
+</head>
+<body class="text-slate-100 font-sans select-none">
+
+  <!-- HUD -->
+  <div id="hud" class="hidden fixed inset-x-0 top-0 p-3 sm:p-4 flex items-start justify-between pointer-events-none z-10 gap-2">
+    <div class="space-y-2">
+      <div class="hud-glass flex items-center gap-3 px-3.5 py-2 rounded-2xl border border-amber-400/25 shadow-2xl">
+        <div>
+          <div class="text-[9px] uppercase tracking-widest text-amber-300/80 font-bold">Score</div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="hud-score" class="text-2xl font-black text-amber-400 tabular-nums leading-none">0</span>
+            <span id="hud-mult" class="text-[11px] font-black text-orange-300 bg-orange-500/20 px-1.5 py-0.5 rounded">x1</span>
+          </div>
+        </div>
+        <div class="h-8 w-px bg-white/15"></div>
+        <div>
+          <div class="text-[9px] uppercase tracking-widest text-rose-300/80 font-bold">Rings</div>
+          <div id="hud-rings" class="text-xl font-black text-cyan-300 tabular-nums leading-none">0</div>
+        </div>
+        <div class="hidden sm:block h-8 w-px bg-white/15"></div>
+        <div class="hidden sm:block">
+          <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Sky</div>
+          <div id="hud-biome" class="text-xs font-bold text-amber-200 leading-none mt-0.5">Amber Canyon</div>
+        </div>
+      </div>
+
+      <!-- Breath Charge Bar -->
+      <div class="hud-glass rounded-xl px-3 py-1.5 border border-white/15 w-48">
+        <div class="flex justify-between text-[9px] font-black tracking-widest text-orange-300 mb-1">
+          <span>FIRE BREATH (SPACE)</span>
+          <span id="hud-breath-pct">100%</span>
+        </div>
+        <div class="h-2 w-full bg-slate-900 rounded-full overflow-hidden">
+          <div id="hud-breath-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 transition-all duration-100" style="width:100%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-col items-end gap-2 max-w-[260px]">
+      <div class="flex items-center gap-1.5 pointer-events-auto">
+        <a href="/" class="hud-glass px-2.5 py-2 rounded-xl border border-white/15 hover:border-white/30 text-xs font-bold text-slate-200 shadow-lg transition">
+          Runner Mode
+        </a>
+        <button id="btn-director" title="Trigger AI Event Director (G)"
+          class="px-3 py-2 rounded-xl bg-amber-600/90 hover:bg-amber-500 border border-amber-300/40 text-xs font-bold text-slate-950 shadow-lg transition">
+          AI Twist
+        </button>
+        <button id="btn-mute" title="Mute (M)"
+          class="hud-glass p-2 rounded-xl border border-white/15 hover:border-white/30 text-slate-200 shadow-lg transition">
+          <span id="icon-mute" class="text-xs font-bold">SFX</span>
+        </button>
+      </div>
+
+      <div id="director-banner" class="hidden toast-in hud-glass border border-amber-400/60 rounded-xl px-3.5 py-2 text-right shadow-2xl">
+        <div class="text-[9px] uppercase tracking-widest text-amber-400 font-black">AI Event Director</div>
+        <div id="director-text" class="text-xs text-slate-100 font-medium mt-0.5 leading-snug"></div>
+        <div id="director-effect" class="text-[10px] text-cyan-300 font-bold mt-0.5"></div>
+      </div>
+      <div id="callout-toast" class="hidden toast-in px-3 py-1 rounded-full bg-orange-500/95 text-slate-950 text-[11px] font-black tracking-wide shadow-lg"></div>
+    </div>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="start-overlay" class="fixed inset-0 flex flex-col items-center justify-end sm:justify-center bg-gradient-to-t from-black/85 via-black/35 to-black/45 z-20 p-4 pb-8">
+    <div class="hud-glass border border-amber-400/30 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+      <div>
+        <div class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-black uppercase tracking-widest mb-2">Three.js WebGL • Gemini Director</div>
+        <h1 class="text-4xl font-black tracking-tight text-white">AETHER <span class="text-amber-400">WYRM</span></h1>
+        <p class="text-xs text-slate-300 mt-1">3D dragon flight through floating sky canyons, boost rings &amp; AI storms</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-left bg-black/55 rounded-2xl p-3 border border-white/10 text-[11px] text-slate-200">
+        <div><span class="text-amber-400 font-bold">W/S or Up/Down:</span> Altitude</div>
+        <div><span class="text-amber-400 font-bold">A/D or Left/Right:</span> Bank</div>
+        <div><span class="text-rose-400 font-bold">Space / Click:</span> Fire Breath</div>
+        <div><span class="text-cyan-300 font-bold">G:</span> AI Sky Twist</div>
+      </div>
+
+      <input id="player-name" type="text" maxlength="20" placeholder="Dragon rider name"
+        class="w-full px-4 py-2.5 rounded-xl bg-black/75 border border-white/20 text-sm text-white focus:outline-none focus:border-amber-400" />
+      <div class="flex gap-2">
+        <button id="btn-start"
+          class="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:brightness-110 text-slate-950 font-black text-lg tracking-wider shadow-xl transition active:scale-[0.98]">
+          TAKE FLIGHT
+        </button>
+        <a href="/" class="px-4 py-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 text-white font-bold text-sm flex items-center">
+          Runner
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="gameover-overlay" class="hidden fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm z-30 p-4">
+    <div class="hud-glass border border-rose-500/50 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+      <div>
+        <div class="text-[10px] uppercase tracking-widest text-rose-300 font-bold">Grounded</div>
+        <h2 class="text-3xl font-black text-white mt-0.5">FLIGHT ENDED</h2>
+      </div>
+      <div class="grid grid-cols-3 gap-2 bg-black/60 rounded-2xl p-3.5 border border-white/10">
+        <div>
+          <div class="text-[9px] uppercase text-slate-400 font-bold">Score</div>
+          <div id="final-score" class="text-xl font-black text-amber-400 tabular-nums">0</div>
+        </div>
+        <div>
+          <div class="text-[9px] uppercase text-slate-400 font-bold">Rings</div>
+          <div id="final-rings" class="text-xl font-black text-cyan-300 tabular-nums">0</div>
+        </div>
+        <div>
+          <div class="text-[9px] uppercase text-slate-400 font-bold">Distance</div>
+          <div id="final-dist" class="text-xl font-black text-emerald-300 tabular-nums">0m</div>
+        </div>
+      </div>
+      <div id="leaderboard-box" class="text-left bg-black/60 rounded-2xl p-3.5 border border-white/10 max-h-40 overflow-y-auto text-xs space-y-1">
+        <div class="text-slate-400">Saving score...</div>
+      </div>
+      <button id="btn-retry"
+        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-rose-500 hover:brightness-110 text-slate-950 font-black text-lg tracking-wide transition">
+        FLY AGAIN
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    const BIOMES = [
+      { name: 'Amber Canyon', skyTop: 0x1c1917, skyHor: 0xd97706, fog: 0x78350f, fogD: 0.0082, rock: 0x451a03, accent: 0x22d3ee, sun: 0xfef08a },
+      { name: 'Storm Spire', skyTop: 0x090d1f, skyHor: 0x4338ca, fog: 0x1e1b4b, fogD: 0.0095, rock: 0x1e293b, accent: 0xf43f5e, sun: 0xc4b5fd },
+      { name: 'Eclipse Rift', skyTop: 0x042f2e, skyHor: 0x0f766e, fog: 0x0b3a3a, fogD: 0.0092, rock: 0x134e4a, accent: 0xfacc15, sun: 0x6ee7b7 }
+    ];
+
+    const savedName = localStorage.getItem('aether_name') || '';
+    if (savedName) document.getElementById('player-name').value = savedName;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(BIOMES[0].fog, BIOMES[0].fogD);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 260);
+    camera.position.set(0, 6, 13);
+
+    // Sky gradient
+    const skyCanvas = document.createElement('canvas'); skyCanvas.width = 4; skyCanvas.height = 256;
+    const skyCtx = skyCanvas.getContext('2d');
+    const skyTex = new THREE.CanvasTexture(skyCanvas); skyTex.colorSpace = THREE.SRGBColorSpace;
+    function setSky(topHex, horHex) {
+      const top = '#' + topHex.toString(16).padStart(6, '0');
+      const hor = '#' + horHex.toString(16).padStart(6, '0');
+      const g = skyCtx.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0, top); g.addColorStop(0.58, hor); g.addColorStop(1, top);
+      skyCtx.fillStyle = g; skyCtx.fillRect(0, 0, 4, 256);
+      skyTex.needsUpdate = true; scene.background = skyTex;
+    }
+    setSky(BIOMES[0].skyTop, BIOMES[0].skyHor);
+
+    const hemi = new THREE.HemisphereLight(0xfffbeb, 0x1c1917, 1.15);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xfef08a, 2.2);
+    sun.position.set(18, 28, -20);
+    scene.add(sun);
+
+    const sunOrb = new THREE.Mesh(new THREE.CircleGeometry(14, 32), new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false }));
+    sunOrb.position.set(0, 22, -190);
+    scene.add(sunOrb);
+
+    // Cloud sea below canyon
+    const cloudGeo = new THREE.PlaneGeometry(240, 240, 24, 24);
+    cloudGeo.rotateX(-Math.PI / 2);
+    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xfed7aa, roughness: 1, transparent: true, opacity: 0.32 });
+    const cloudFloor = new THREE.Mesh(cloudGeo, cloudMat);
+    cloudFloor.position.set(0, -14, -90);
+    scene.add(cloudFloor);
+
+    // Articulated 3D Dragon
+    function createDragon() {
+      const root = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.42, metalness: 0.25 });
+      const bellyMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.55 });
+      const hornMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.35 });
+      const wingMemMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x7c2d12, emissiveIntensity: 0.35, side: THREE.DoubleSide, roughness: 0.5 });
+
+      const torso = new THREE.Mesh(new THREE.ConeGeometry(0.75, 3.2, 8), bodyMat);
+      torso.rotation.x = -Math.PI / 2;
+      root.add(torso);
+
+      const belly = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 2.2), bellyMat);
+      belly.position.set(0, -0.42, 0.1);
+      root.add(belly);
+
+      // Head & horns
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.58, 1.1), bodyMat);
+      head.position.set(0, 0.35, -1.75);
+      const snout = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.34, 0.65), bodyMat);
+      snout.position.set(0, 0.26, -2.42);
+      const hL = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.72, 6), hornMat);
+      hL.position.set(-0.24, 0.8, -1.35); hL.rotation.x = 0.75;
+      const hR = hL.clone(); hR.position.x = 0.24;
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const eL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.12), eyeMat); eL.position.set(-0.32, 0.44, -2.0);
+      const eR = eL.clone(); eR.position.x = 0.32;
+      root.add(head, snout, hL, hR, eL, eR);
+
+      // Wings
+      const mkWing = (side) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * 0.55, 0.25, -0.2);
+        const spar = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.16, 0.22), bodyMat);
+        spar.position.set(side * 1.8, 0, 0);
+        const memShape = new THREE.Shape();
+        memShape.moveTo(0, 0);
+        memShape.lineTo(side * 3.6, -0.1);
+        memShape.lineTo(side * 2.9, -1.9);
+        memShape.lineTo(side * 1.4, -1.35);
+        memShape.lineTo(0, -1.75);
+        memShape.closePath();
+        const memGeo = new THREE.ShapeGeometry(memShape);
+        memGeo.rotateX(-Math.PI / 2);
+        const mem = new THREE.Mesh(memGeo, wingMemMat);
+        pivot.add(spar, mem);
+        return pivot;
+      };
+      const wL = mkWing(-1), wR = mkWing(1);
+      root.add(wL, wR);
+
+      // Tail
+      const tailPivot = new THREE.Group();
+      tailPivot.position.set(0, 0.05, 1.55);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.42, 3.0, 6), bodyMat);
+      tail.rotation.x = Math.PI / 2;
+      tail.position.z = 1.4;
+      const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), bellyMat);
+      tip.position.z = 2.95;
+      tailPivot.add(tail, tip);
+      root.add(tailPivot);
+
+      scene.add(root);
+      return { root, wL, wR, tailPivot };
+    }
+    const dragon = createDragon();
+
+    // Shared materials
+    const pillarMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].rock, roughness: 0.92 });
+    const ringMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].accent, emissive: BIOMES[0].accent, emissiveIntensity: 0.7, metalness: 0.6, roughness: 0.25 });
+    const emberMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.95 });
+    const enemyMat = new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0xf43f5e, emissiveIntensity: 0.45, roughness: 0.4 });
+    const fireMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+
+    // Audio
+    let audioCtx = null, muted = false;
+    function ensureAudio() { if (!audioCtx && !muted) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} } }
+    function tone(freq, dur = 0.09, type = 'sine', vol = 0.07, endFreq = null) {
+      if (muted || !audioCtx) return;
+      try {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + dur);
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    // State
+    let state = 'title', playerName = 'Rider';
+    let px = 0, py = 4, vx = 0, vy = 0;
+    let speed = 32, boostTimer = 0, score = 0, dist = 0, rings = 0, breath = 100;
+    let biomeIdx = 0, spawnTimer = 0, directorTimer = 22, tNow = 0, shake = 0;
+    let keys = {};
+    let obstacles = [], ringObjs = [], embers = [], enemies = [], fireballs = [], particles = [];
+
+    function showToast(msg) {
+      const el = document.getElementById('callout-toast');
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 1700);
+    }
+
+    function burst(x, y, z, color, count = 12) {
+      const g = new THREE.BoxGeometry(0.28, 0.28, 0.28);
+      const m = new THREE.MeshBasicMaterial({ color });
+      for (let i = 0; i < count; i++) {
+        const p = new THREE.Mesh(g, m); p.position.set(x, y, z); scene.add(p);
+        particles.push({ mesh: p, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 14, vz: (Math.random() - 0.5) * 14, life: 0.45 + Math.random() * 0.25 });
+      }
+    }
+
+    function clearWorld() {
+      [obstacles, ringObjs, embers, enemies, fireballs, particles].forEach(arr => { arr.forEach(o => scene.remove(o.mesh)); arr.length = 0; });
+    }
+
+    function spawnChunk() {
+      const z = -155;
+      // Floating canyon pillars
+      for (let i = 0; i < 2; i++) {
+        const h = 18 + Math.random() * 20;
+        const r = 1.6 + Math.random() * 1.4;
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.75, r * 1.25, h, 7), pillarMat);
+        const x = (Math.random() - 0.5) * 32;
+        const y = -4 + Math.random() * 14;
+        mesh.position.set(x, y, z - i * 10);
+        scene.add(mesh);
+        obstacles.push({ mesh, x, y, z: z - i * 10, r: r * 0.95, halfH: h * 0.5 });
+      }
+      // Boost ring
+      if (Math.random() < 0.75) {
+        const rx = (Math.random() - 0.5) * 18;
+        const ry = 1.5 + Math.random() * 10;
+        const mesh = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.34, 10, 24), ringMat);
+        mesh.position.set(rx, ry, z - 6);
+        scene.add(mesh);
+        ringObjs.push({ mesh, x: rx, y: ry, z: z - 6, hit: false });
+      }
+      // Ember core pickup
+      if (Math.random() < 0.8) {
+        const ex = (Math.random() - 0.5) * 20;
+        const ey = 1.5 + Math.random() * 11;
+        const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), emberMat);
+        mesh.position.set(ex, ey, z - 16);
+        scene.add(mesh);
+        embers.push({ mesh, x: ex, y: ey, z: z - 16, hit: false });
+      }
+      // Patrol wyvern drone
+      if (Math.random() < 0.55) {
+        const wx = (Math.random() - 0.5) * 20;
+        const wy = 2 + Math.random() * 10;
+        const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 0), enemyMat);
+        mesh.scale.set(1.6, 0.75, 1.1);
+        mesh.position.set(wx, wy, z - 22);
+        scene.add(mesh);
+        enemies.push({ mesh, x: wx, y: wy, z: z - 22, alive: true });
+      }
+    }
+
+    function shootFire() {
+      if (state !== 'playing' || breath < 18) return;
+      breath = Math.max(0, breath - 18);
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), fireMat);
+      mesh.position.set(px, py + 0.15, -2.5);
+      scene.add(mesh);
+      fireballs.push({ mesh, x: px, y: py + 0.15, z: -2.5, life: 2.2 });
+      tone(280, 0.14, 'sawtooth', 0.08, 90);
+    }
+
+    function applyBiome(idx) {
+      biomeIdx = idx % BIOMES.length;
+      const b = BIOMES[biomeIdx];
+      setSky(b.skyTop, b.skyHor);
+      scene.fog.color.setHex(b.fog); scene.fog.density = b.fogD;
+      pillarMat.color.setHex(b.rock);
+      ringMat.color.setHex(b.accent); ringMat.emissive.setHex(b.accent);
+      sunOrb.material.color.setHex(b.sun);
+      document.getElementById('hud-biome').textContent = b.name;
+    }
+
+    async function triggerDirector(manual = false) {
+      const banner = document.getElementById('director-banner');
+      const text = document.getElementById('director-text');
+      const effect = document.getElementById('director-effect');
+      try {
+        const res = await fetch('/api/ai/director', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ biome: BIOMES[biomeIdx].name, day: Math.max(1, Math.floor(dist / 150) + 1), hp: Math.round(breath) })
+        });
+        const data = await res.json();
+        text.textContent = data.title || data.event || data.narrative || 'Thermal currents shifted!';
+      } catch (_) {
+        text.textContent = manual ? 'Storm front invoked!' : 'Crosswinds rising ahead!';
+      }
+      applyBiome(biomeIdx + 1);
+      breath = Math.min(100, breath + 35);
+      boostTimer = Math.max(boostTimer, 2.2);
+      effect.textContent = 'Effect: +35% Breath & Thermal Surge';
+      banner.classList.remove('hidden');
+      clearTimeout(triggerDirector._t);
+      triggerDirector._t = setTimeout(() => banner.classList.add('hidden'), 4800);
+    }
+
+    function startGame() {
+      ensureAudio();
+      playerName = (document.getElementById('player-name').value.trim() || 'Rider').slice(0, 20);
+      localStorage.setItem('aether_name', playerName);
+      clearWorld();
+      px = 0; py = 4; vx = 0; vy = 0;
+      speed = 32; boostTimer = 0; score = 0; dist = 0; rings = 0; breath = 100;
+      spawnTimer = 0.2; directorTimer = 22; shake = 0;
+      applyBiome(0);
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('gameover-overlay').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      state = 'playing';
+      showToast('SOAR!');
+    }
+
+    async function endGame() {
+      if (state === 'over') return;
+      state = 'over';
+      burst(px, py, 0, 0xf97316, 26);
+      tone(110, 0.4, 'sawtooth', 0.12, 42);
+      const finalScore = Math.floor(score);
+      document.getElementById('final-score').textContent = finalScore;
+      document.getElementById('final-rings').textContent = rings;
+      document.getElementById('final-dist').textContent = Math.floor(dist) + 'm';
+      document.getElementById('gameover-overlay').classList.remove('hidden');
+
+      const box = document.getElementById('leaderboard-box');
+      try {
+        await fetch('/api/leaderboard', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ player: playerName, score: finalScore, days: Math.max(1, Math.floor(dist / 150) + 1), biome: BIOMES[biomeIdx].name })
+        });
+      } catch (_) {}
+      try {
+        const res = await fetch('/api/leaderboard');
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : (data.entries || data.leaderboard || []);
+        box.innerHTML = rows.length
+          ? '<div class="text-amber-400 font-black mb-1 uppercase tracking-wider text-[10px]">Top Riders</div>' +
+            rows.slice(0, 6).map((r, i) =>
+              `<div class="flex justify-between py-1 border-b border-white/10"><span>#${i + 1} ${r.player || r.player_name || 'Rider'}</span><span class="text-amber-300 font-bold tabular-nums">${r.score ?? 0}</span></div>`
+            ).join('')
+          : '<div class="text-slate-400">No scores yet.</div>';
+      } catch (_) { box.innerHTML = '<div class="text-slate-500">Leaderboard offline.</div>'; }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement === document.getElementById('player-name')) return;
+      keys[e.code] = true;
+      if (e.code === 'Space') { e.preventDefault(); shootFire(); }
+      else if (e.code === 'KeyG') triggerDirector(true);
+      else if (e.code === 'KeyM') { muted = !muted; document.getElementById('icon-mute').textContent = muted ? 'OFF' : 'SFX'; }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    renderer.domElement.addEventListener('pointerdown', () => { if (state === 'playing') shootFire(); });
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-retry').addEventListener('click', startGame);
+    document.getElementById('btn-director').addEventListener('click', () => triggerDirector(true));
+    document.getElementById('btn-mute').addEventListener('click', () => { muted = !muted; document.getElementById('icon-mute').textContent = muted ? 'OFF' : 'SFX'; });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    let prev = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now; tNow += dt;
+
+      const flap = Math.sin(tNow * (boostTimer > 0 ? 15 : 9.5)) * 0.62;
+      dragon.wL.rotation.z = -flap; dragon.wR.rotation.z = flap;
+      dragon.tailPivot.rotation.y = Math.sin(tNow * 6) * 0.28;
+
+      if (state === 'title') {
+        dragon.root.position.set(0, 4 + Math.sin(tNow * 2) * 0.6, 0);
+        dragon.root.rotation.set(0, 0, Math.sin(tNow) * 0.14);
+        camera.position.set(Math.sin(tNow * 0.35) * 3.5, 6.2, 11.5);
+        camera.lookAt(0, 4, -8);
+        renderer.render(scene, camera);
+        return;
+      }
+
+      if (state === 'playing') {
+        const ax = (keys['ArrowRight'] || keys['KeyD'] ? 1 : 0) - (keys['ArrowLeft'] || keys['KeyA'] ? 1 : 0);
+        const ay = (keys['ArrowUp'] || keys['KeyW'] ? 1 : 0) - (keys['ArrowDown'] || keys['KeyS'] ? 1 : 0);
+        vx += (ax * 22 - vx) * Math.min(1, dt * 8);
+        vy += (ay * 17 - vy) * Math.min(1, dt * 8);
+        px = Math.max(-14, Math.min(14, px + vx * dt));
+        py = Math.max(-2, Math.min(14, py + vy * dt));
+
+        dragon.root.position.set(px, py, 0);
+        dragon.root.rotation.z = -vx * 0.032;
+        dragon.root.rotation.x = vy * 0.025;
+
+        if (boostTimer > 0) boostTimer -= dt;
+        const effSpeed = speed + (boostTimer > 0 ? 22 : 0);
+        speed = Math.min(54, speed + dt * 0.32);
+        const dz = effSpeed * dt;
+        dist += dz * 0.6;
+        const mult = 1 + Math.min(4, Math.floor(rings / 4));
+        score += dz * 1.4 * mult;
+        breath = Math.min(100, breath + dt * 6);
+
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) { spawnChunk(); spawnTimer = Math.max(0.65, 1.35 - (speed - 32) * 0.022); }
+        directorTimer -= dt;
+        if (directorTimer <= 0) { directorTimer = 24; triggerDirector(false); }
+
+        // Fireballs
+        for (const f of fireballs) {
+          f.z -= dt * 95; f.life -= dt; f.mesh.position.z = f.z;
+          for (const en of enemies) {
+            if (en.alive && Math.hypot(f.x - en.x, f.y - en.y, f.z - en.z) < 2.8) {
+              en.alive = false; f.life = 0; scene.remove(en.mesh);
+              score += 250 * mult; burst(en.x, en.y, en.z, 0xf97316, 16);
+              tone(480, 0.16, 'triangle', 0.08, 180);
+            }
+          }
+        }
+        fireballs = fireballs.filter(f => { if (f.life <= 0) { scene.remove(f.mesh); return false; } return true; });
+
+        // Obstacles
+        for (const o of obstacles) {
+          o.z += dz; o.mesh.position.z = o.z;
+          if (Math.abs(o.z) < o.r + 0.9 && Math.abs(px - o.x) < o.r + 0.7 && Math.abs(py - o.y) < o.halfH + 0.5) {
+            endGame(); return;
+          }
+        }
+        obstacles = obstacles.filter(o => { if (o.z > 20) { scene.remove(o.mesh); return false; } return true; });
+
+        // Boost Rings
+        for (const r of ringObjs) {
+          r.z += dz; r.mesh.position.z = r.z; r.mesh.rotation.z += dt * 1.4;
+          if (!r.hit && Math.abs(r.z) < 2.1 && Math.hypot(px - r.x, py - r.y) < 3.4) {
+            r.hit = true; rings++; boostTimer = 2.6; score += 300 * mult;
+            scene.remove(r.mesh); burst(r.x, r.y, 0, 0x22d3ee, 14);
+            showToast('BOOST RING!'); tone(680, 0.18, 'sine', 0.08, 1080);
+          }
+        }
+        ringObjs = ringObjs.filter(r => !r.hit && r.z < 20);
+
+        // Embers
+        for (const e of embers) {
+          e.z += dz; e.mesh.position.z = e.z; e.mesh.rotation.y += dt * 4;
+          if (!e.hit && Math.abs(e.z) < 2.0 && Math.hypot(px - e.x, py - e.y) < 2.2) {
+            e.hit = true; breath = Math.min(100, breath + 28); score += 100 * mult;
+            scene.remove(e.mesh); burst(e.x, e.y, 0, 0xfbbf24, 8);
+            tone(820, 0.09, 'sine', 0.06, 1200);
+          }
+        }
+        embers = embers.filter(e => !e.hit && e.z < 20);
+
+        // Enemies
+        for (const en of enemies) {
+          en.z += dz * 1.25; en.mesh.position.z = en.z; en.mesh.rotation.y += dt * 3;
+          if (en.alive && Math.abs(en.z) < 1.9 && Math.hypot(px - en.x, py - en.y) < 1.9) {
+            endGame(); return;
+          }
+        }
+        enemies = enemies.filter(en => { if (!en.alive || en.z > 20) { scene.remove(en.mesh); return false; } return true; });
+
+        // Dynamic camera
+        const targetFov = boostTimer > 0 ? 74 : 62;
+        camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
+        camera.updateProjectionMatrix();
+        camera.position.x += (px * 0.65 - camera.position.x) * Math.min(1, dt * 6);
+        camera.position.y += (py + 2.6 - camera.position.y) * Math.min(1, dt * 6);
+        camera.lookAt(px * 0.4, py + 0.5, -24);
+
+        document.getElementById('hud-score').textContent = Math.floor(score);
+        document.getElementById('hud-rings').textContent = rings;
+        document.getElementById('hud-mult').textContent = 'x' + mult;
+        document.getElementById('hud-breath-pct').textContent = Math.round(breath) + '%';
+        document.getElementById('hud-breath-bar').style.width = breath + '%';
+      }
+
+      for (const p of particles) {
+        p.life -= dt;
+        p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
+        p.mesh.scale.setScalar(Math.max(0.01, p.life * 2));
+        if (p.life <= 0) scene.remove(p.mesh);
+      }
+      particles = particles.filter(p => p.life > 0);
+
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

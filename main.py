@@ -433,3 +433,7 @@ def list_leaderboard(limit: int = 10) -> list[LeaderboardEntry]:
 def submit_score(payload: ScoreSubmission) -> LeaderboardEntry:
     """Record a completed survival run."""
     return leaderboard_store.add_entry(payload)
+
+@app.get("/dragon", response_class=HTMLResponse)
+async def dragon_game():
+    return FileResponse("static/dragon.html")
