@@ -1,4 +1,4 @@
-"""FastAPI backend for Aether Survival with optional Gemini AI Event Director."""
+﻿"""FastAPI backend for Aether Survival with optional Gemini AI Event Director."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -113,7 +113,7 @@ PROCEDURAL_DECK: tuple[dict[str, object], ...] = (
     },
     {
         "title": "Aether Resonance Storm",
-        "narrative": "Static mist blankets the valley—weapons hum louder, yet every footstep draws hungry wisps.",
+        "narrative": "Static mist blankets the valleyâ€”weapons hum louder, yet every footstep draws hungry wisps.",
         "effect_type": "aether_storm",
         "hazard_multiplier": 1.3,
         "resource_bonus": {"wood": 2, "stone": 2, "aether": 4},
@@ -437,3 +437,4 @@ def submit_score(payload: ScoreSubmission) -> LeaderboardEntry:
 @app.get("/dragon", response_class=HTMLResponse)
 async def dragon_game():
     return FileResponse("static/dragon.html")
+
