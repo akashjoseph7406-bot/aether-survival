@@ -1,1412 +1,502 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aether Survival — Arcane Wilderness</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>AETHER RUN - AI Endless Runner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root {
-      --bg: #060913;
-      --panel: rgba(12, 18, 34, 0.84);
-      --border: rgba(120, 175, 255, 0.22);
-      --text: #e6eefc;
-      --muted: #8fa4c8;
-      --cyan: #38bdf8;
-      --violet: #a855f7;
-      --amber: #f59e0b;
-      --emerald: #34d399;
-      --rose: #fb7185;
-    }
-
-    * { box-sizing: border-box; user-select: none; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: var(--bg);
-      color: var(--text);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      cursor: crosshair;
-    }
-
-    .hud-top {
-      position: fixed;
-      top: 14px;
-      left: 14px;
-      right: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      pointer-events: none;
-      z-index: 10;
-    }
-
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      backdrop-filter: blur(10px);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-      padding: 12px 14px;
-      pointer-events: auto;
-    }
-
-    .vitals {
-      min-width: 250px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-
-    .bar-row {
-      display: grid;
-      grid-template-columns: 64px 1fr 44px;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .bar-track {
-      height: 8px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      overflow: hidden;
-    }
-
-    .bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.12s linear;
-    }
-
-    .resources {
-      display: flex;
-      gap: 10px;
-      margin-top: 4px;
-      padding-top: 8px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .res-pill {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 8px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.05);
-    }
-
-    .center-banner {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      text-align: center;
-      min-width: 220px;
-    }
-
-    .day-title {
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-    }
-
-    .sub-meta {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .director-box {
-      width: 310px;
-      max-width: 34vw;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .director-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--cyan);
-      font-weight: 700;
-    }
-
-    .badge {
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 10px;
-      font-weight: 700;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      background: rgba(56, 189, 248, 0.14);
-      color: #bae6fd;
-    }
-
-    .badge.ai {
-      border-color: rgba(168, 85, 247, 0.45);
-      background: rgba(168, 85, 247, 0.18);
-      color: #e9d5ff;
-    }
-
-    .director-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: #fff;
-    }
-
-    .director-text {
-      font-size: 12px;
-      line-height: 1.45;
-      color: #c8d6ee;
-    }
-
-    .director-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 2px;
-      gap: 8px;
-    }
-
-    .btn {
-      border: 1px solid var(--border);
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--text);
-      border-radius: 9px;
-      padding: 6px 10px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
-    }
-    .btn:hover:not(:disabled) {
-      background: rgba(56, 189, 248, 0.25);
-      border-color: rgba(56, 189, 248, 0.55);
-    }
-    .btn:active:not(:disabled) { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn.primary {
-      background: linear-gradient(135deg, #0284c7, #7c3aed);
-      border-color: rgba(255, 255, 255, 0.24);
-      padding: 10px 18px;
-      font-size: 14px;
-    }
-
-    .hud-bottom {
-      position: fixed;
-      bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 8px;
-      z-index: 10;
-      flex-wrap: wrap;
-      justify-content: center;
-      max-width: 96vw;
-    }
-
-    .craft-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
-      min-width: 132px;
-      padding: 8px 11px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      backdrop-filter: blur(10px);
-      color: var(--text);
-      cursor: pointer;
-      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
-    }
-    .craft-btn:hover:not(:disabled) {
-      border-color: var(--cyan);
-      background: rgba(22, 34, 60, 0.92);
-      transform: translateY(-2px);
-    }
-    .craft-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .craft-name { font-size: 12px; font-weight: 700; }
-    .craft-cost { font-size: 11px; color: var(--muted); }
-
-    .overlay {
-      position: fixed;
-      inset: 0;
-      background: radial-gradient(circle at 50% 35%, rgba(32, 18, 66, 0.72), rgba(4, 7, 15, 0.92));
-      backdrop-filter: blur(8px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 30;
-      padding: 18px;
-    }
-    .overlay.hidden { display: none; }
-
-    .modal {
-      width: 100%;
-      max-width: 560px;
-      background: rgba(11, 17, 32, 0.95);
-      border: 1px solid rgba(139, 92, 246, 0.35);
-      border-radius: 18px;
-      padding: 24px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-    }
-    .modal h1 {
-      margin: 0 0 6px;
-      font-size: 28px;
-      background: linear-gradient(90deg, #38bdf8, #c084fc);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .modal p {
-      margin: 0 0 16px;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    .controls-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 16px;
-      font-size: 12px;
-      color: #cbd5e1;
-    }
-    .controls-grid div {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 8px;
-      padding: 7px 10px;
-    }
-    .key {
-      display: inline-block;
-      padding: 1px 6px;
-      border-radius: 5px;
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
-      font-weight: 700;
-      margin-right: 4px;
-    }
-
-    .input-row {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .input-row input {
-      flex: 1;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.06);
-      color: #fff;
-      padding: 10px 12px;
-      font-size: 14px;
-      outline: none;
-    }
-    .input-row input:focus { border-color: var(--cyan); }
-
-    .leaderboard {
-      margin-top: 14px;
-      border-top: 1px solid rgba(255, 255, 255, 0.09);
-      padding-top: 12px;
-    }
-    .leaderboard h3 {
-      margin: 0 0 8px;
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-    }
-    .lb-list {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      max-height: 155px;
-      overflow-y: auto;
-      font-size: 12px;
-    }
-    .lb-row {
-      display: grid;
-      grid-template-columns: 28px 1fr 70px 70px;
-      gap: 8px;
-      padding: 5px 8px;
-      border-radius: 7px;
-      background: rgba(255, 255, 255, 0.04);
-    }
-
-    .toast {
-      position: fixed;
-      top: 96px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-      z-index: 20;
-    }
-    .toast.show { opacity: 1; }
+    body { margin: 0; overflow: hidden; touch-action: none; background: #020617; }
+    canvas { display: block; width: 100vw; height: 100vh; }
   </style>
 </head>
-<body>
+<body class="text-slate-100 font-sans select-none">
+
   <canvas id="gameCanvas"></canvas>
 
-  <div class="hud-top">
-    <div class="panel vitals">
-      <div class="bar-row">
-        <span>HP</span>
-        <div class="bar-track"><div id="hpBar" class="bar-fill" style="width:100%;background:linear-gradient(90deg,#f43f5e,#fb7185)"></div></div>
-        <span id="hpVal">100</span>
-      </div>
-      <div class="bar-row">
-        <span>Stamina</span>
-        <div class="bar-track"><div id="staminaBar" class="bar-fill" style="width:100%;background:linear-gradient(90deg,#0ea5e9,#38bdf8)"></div></div>
-        <span id="staminaVal">100</span>
-      </div>
-      <div class="bar-row">
-        <span>Warmth</span>
-        <div class="bar-track"><div id="warmthBar" class="bar-fill" style="width:100%;background:linear-gradient(90deg,#d97706,#fbbf24)"></div></div>
-        <span id="warmthVal">100</span>
-      </div>
-      <div class="resources">
-        <div class="res-pill" title="Wood">🌲 <span id="woodVal">4</span></div>
-        <div class="res-pill" title="Stone">🪨 <span id="stoneVal">2</span></div>
-        <div class="res-pill" title="Aether Shards">💠 <span id="aetherVal">1</span></div>
-        <div class="res-pill" title="Blade Level">⚔️ Lv.<span id="lvlVal">1</span></div>
-      </div>
-    </div>
-
-    <div class="panel center-banner">
-      <div class="day-title" id="dayBanner">DAY 1 • DAWN</div>
-      <div class="sub-meta" id="scoreBanner">Score 0 • Kills 0 • Verdant Glade</div>
-      <div style="display:flex;gap:6px;margin-top:4px;">
-        <button class="btn" id="pauseBtn">Pause (P)</button>
-        <button class="btn" id="muteBtn">Sound: On</button>
-      </div>
-    </div>
-
-    <div class="panel director-box">
-      <div class="director-header">
-        <span>Aether Event Director</span>
-        <span id="modeBadge" class="badge">Procedural</span>
-      </div>
-      <div class="director-title" id="eventTitle">Calm Before the Rift</div>
-      <div class="director-text" id="eventNarrative">
-        Gather timber, slate, and glowing Aether Shards before dusk wakes the stalkers.
-      </div>
-      <div class="director-actions">
-        <span class="sub-meta" id="hazardMeta">Hazard ×1.00</span>
-        <button class="btn" id="directorBtn">Invoke (E)</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <div class="hud-bottom">
-    <button class="craft-btn" data-craft="campfire">
-      <span class="craft-name">[1] Campfire</span>
-      <span class="craft-cost">3 Wood • 2 Stone</span>
-    </button>
-    <button class="craft-btn" data-craft="turret">
-      <span class="craft-name">[2] Aether Turret</span>
-      <span class="craft-cost">4 Stone • 3 Aether</span>
-    </button>
-    <button class="craft-btn" data-craft="tonic">
-      <span class="craft-name">[3] Aether Tonic</span>
-      <span class="craft-cost">2 Wood • 2 Aether</span>
-    </button>
-    <button class="craft-btn" data-craft="upgrade">
-      <span class="craft-name">[4] Arcane Edge</span>
-      <span class="craft-cost">5 Stone • 5 Aether</span>
-    </button>
-    <button class="craft-btn" data-craft="wall">
-      <span class="craft-name">[5] Stone Wall</span>
-      <span class="craft-cost">4 Stone</span>
-    </button>
-  </div>
-
-  <div class="overlay" id="menuOverlay">
-    <div class="modal">
-      <h1 id="modalHeading">Aether Survival</h1>
-      <p id="modalSub">
-        Survive an arcane wilderness of shifting biomes and nocturnal rifts. Harvest resources, build turrets and campfires, and adapt to live dispatches from the Aether Event Director.
-      </p>
-      <div class="controls-grid">
-        <div><span class="key">WASD</span> Move survivor</div>
-        <div><span class="key">Click / Space</span> Strike &amp; cast bolt</div>
-        <div><span class="key">Shift</span> Arcane dash</div>
-        <div><span class="key">1–5</span> Craft / upgrade</div>
-        <div><span class="key">E</span> Consult Event Director</div>
-        <div><span class="key">P / Esc</span> Pause game</div>
-      </div>
-      <div class="input-row">
-        <input id="callsignInput" type="text" maxlength="24" placeholder="Enter survivor callsign..." value="AetherScout" />
-        <button class="btn primary" id="startBtn">Enter the Rift</button>
-      </div>
-      <div class="leaderboard">
-        <h3>Top Survivors</h3>
-        <div class="lb-list" id="leaderboardList">
-          <div class="sub-meta">Loading leaderboard...</div>
+  <div id="hud" class="hidden fixed inset-x-0 top-0 p-4 flex items-start justify-between pointer-events-none z-10">
+    <div class="space-y-1">
+      <div class="flex items-center gap-3 bg-slate-950/70 backdrop-blur px-4 py-2 rounded-xl border border-slate-700/60">
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Score</div>
+          <div id="hud-score" class="text-2xl font-bold text-amber-400 tabular-nums">0</div>
+        </div>
+        <div class="h-8 w-px bg-slate-700"></div>
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Orbs</div>
+          <div id="hud-orbs" class="text-xl font-bold text-cyan-300 tabular-nums">0</div>
+        </div>
+        <div class="h-8 w-px bg-slate-700"></div>
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Biome</div>
+          <div id="hud-biome" class="text-sm font-semibold text-emerald-300">Verdant Glade</div>
         </div>
       </div>
+    </div>
+
+    <div class="flex flex-col items-end gap-2 max-w-xs">
+      <button onclick="triggerDirector()" class="pointer-events-auto text-xs px-3 py-1.5 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-400/50 font-medium shadow">
+        AI Event Director
+      </button>
+      <div id="director-banner" class="hidden bg-slate-950/85 backdrop-blur border border-amber-400/50 rounded-xl px-3 py-2 text-right shadow-lg">
+        <div class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">AI Director Dispatch</div>
+        <div id="director-text" class="text-xs text-slate-200 mt-0.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="start-overlay" class="fixed inset-0 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm z-20 p-4">
+    <div class="bg-slate-900/95 border border-slate-700 rounded-2xl p-6 max-w-md w-full text-center shadow-2xl space-y-5">
+      <div>
+        <h1 class="text-4xl font-extrabold tracking-wider text-amber-400">AETHER RUN</h1>
+        <p class="text-xs text-slate-400 mt-1">3-Lane Endless Runner - Live Gemini Event Director</p>
+      </div>
+      <div class="text-left bg-slate-950/70 rounded-xl p-3 border border-slate-800 text-xs text-slate-300 space-y-1">
+        <div><span class="text-amber-400 font-semibold">Left/Right or A/D</span> (or Swipe): Switch Lane</div>
+        <div><span class="text-amber-400 font-semibold">Up/W/Space</span> (or Swipe Up): Jump over barriers</div>
+        <div><span class="text-amber-400 font-semibold">Down/S</span> (or Swipe Down): Slide under gates</div>
+      </div>
+      <input id="player-name" type="text" maxlength="20" placeholder="Enter your runner name"
+        class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-amber-400" />
+      <button onclick="startGame()"
+        class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-lg transition">
+        START RUN
+      </button>
+    </div>
+  </div>
+
+  <div id="gameover-overlay" class="hidden fixed inset-0 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm z-20 p-4">
+    <div class="bg-slate-900/95 border border-rose-500/50 rounded-2xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+      <h2 class="text-3xl font-extrabold text-rose-400">CRASHED!</h2>
+      <div class="grid grid-cols-2 gap-3 bg-slate-950/70 rounded-xl p-4 border border-slate-800">
+        <div>
+          <div class="text-[10px] uppercase text-slate-400">Final Score</div>
+          <div id="final-score" class="text-2xl font-bold text-amber-400">0</div>
+        </div>
+        <div>
+          <div class="text-[10px] uppercase text-slate-400">Orbs Collected</div>
+          <div id="final-orbs" class="text-2xl font-bold text-cyan-300">0</div>
+        </div>
+      </div>
+      <div id="leaderboard-box" class="text-left bg-slate-950/60 rounded-xl p-3 border border-slate-800 max-h-40 overflow-y-auto text-xs space-y-1">
+        <div class="text-slate-400">Loading leaderboard...</div>
+      </div>
+      <button onclick="startGame()"
+        class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-lg transition">
+        RUN AGAIN
+      </button>
     </div>
   </div>
 
   <script>
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
-    const lightCanvas = document.createElement("canvas");
-    const lightCtx = lightCanvas.getContext("2d");
 
-    const WORLD_SIZE = 2400;
-    const DAY_LENGTH = 48; // seconds per full day/night cycle
+    const BIOMES = [
+      { name: "Verdant Glade", skyTop: "#064e3b", skyBot: "#022c22", ground: "#0f172a", lane: "#1e293b", accent: "#10b981" },
+      { name: "Obsidian Ridge", skyTop: "#1e1b4b", skyBot: "#0f172a", ground: "#090d16", lane: "#1e293b", accent: "#a855f7" },
+      { name: "Aether Rift", skyTop: "#451a03", skyBot: "#1c1917", ground: "#0c0a09", lane: "#292524", accent: "#f59e0b" },
+    ];
 
-    const ui = {
-      hpBar: document.getElementById("hpBar"),
-      hpVal: document.getElementById("hpVal"),
-      staminaBar: document.getElementById("staminaBar"),
-      staminaVal: document.getElementById("staminaVal"),
-      warmthBar: document.getElementById("warmthBar"),
-      warmthVal: document.getElementById("warmthVal"),
-      woodVal: document.getElementById("woodVal"),
-      stoneVal: document.getElementById("stoneVal"),
-      aetherVal: document.getElementById("aetherVal"),
-      lvlVal: document.getElementById("lvlVal"),
-      dayBanner: document.getElementById("dayBanner"),
-      scoreBanner: document.getElementById("scoreBanner"),
-      modeBadge: document.getElementById("modeBadge"),
-      eventTitle: document.getElementById("eventTitle"),
-      eventNarrative: document.getElementById("eventNarrative"),
-      hazardMeta: document.getElementById("hazardMeta"),
-      directorBtn: document.getElementById("directorBtn"),
-      pauseBtn: document.getElementById("pauseBtn"),
-      muteBtn: document.getElementById("muteBtn"),
-      toast: document.getElementById("toast"),
-      menuOverlay: document.getElementById("menuOverlay"),
-      modalHeading: document.getElementById("modalHeading"),
-      modalSub: document.getElementById("modalSub"),
-      callsignInput: document.getElementById("callsignInput"),
-      startBtn: document.getElementById("startBtn"),
-      leaderboardList: document.getElementById("leaderboardList"),
-      craftBtns: Array.from(document.querySelectorAll(".craft-btn")),
-    };
-
-    const RECIPES = {
-      campfire: { wood: 3, stone: 2, aether: 0 },
-      turret: { wood: 0, stone: 4, aether: 3 },
-      tonic: { wood: 2, stone: 0, aether: 2 },
-      upgrade: { wood: 0, stone: 5, aether: 5 },
-      wall: { wood: 0, stone: 4, aether: 0 },
-    };
-
-    let audioCtx = null;
-    let muted = false;
-
-    function playTone(freq, duration = 0.09, type = "sine", vol = 0.07) {
-      if (muted) return;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (_) {}
-    }
-
-    let toastTimer = null;
-    function showToast(msg) {
-      ui.toast.textContent = msg;
-      ui.toast.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => ui.toast.classList.remove("show"), 2200);
-    }
-
-    const keys = {};
-    const mouse = { x: 0, y: 0, down: false };
-    let game = null;
-    let lastTs = 0;
-
+    let W = window.innerWidth, H = window.innerHeight;
     function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
-      lightCanvas.width = window.innerWidth;
-      lightCanvas.height = window.innerHeight;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
     }
     window.addEventListener("resize", resize);
     resize();
 
-    function biomeAt(x, y) {
-      if (x > 1350 && y > 1200) return "Aether Rift";
-      if (x > 1250 && y <= 1200) return "Obsidian Ridge";
-      return "Verdant Glade";
+    let running = false;
+    let playerName = "Runner";
+    let lane = 1;
+    let playerX = 1;
+    let yOffset = 0;
+    let vy = 0;
+    let sliding = false;
+    let slideTimer = 0;
+    let speed = 18;
+    let score = 0;
+    let orbs = 0;
+    let biomeIdx = 0;
+    let objects = [];
+    let spawnTimer = 0;
+    let directorTimer = 0;
+    let roadOffset = 0;
+    let lastTime = 0;
+    let shake = 0;
+
+    function project(lanePos, z) {
+      const horizonY = H * 0.30;
+      const maxZ = 100;
+      const t = Math.max(0.02, 1 - z / maxZ);
+      const persp = Math.pow(t, 1.85);
+      const roadHalfBottom = Math.min(W * 0.44, 340);
+      const roadHalf = roadHalfBottom * persp;
+      const centerX = W * 0.5;
+      const y = horizonY + (H * 0.90 - horizonY) * persp;
+      const x = centerX + (lanePos - 1) * (roadHalf * 0.66);
+      const scale = persp;
+      return { x, y, scale, roadHalf };
     }
 
-    function createWorldResources() {
-      const nodes = [];
-      for (let i = 0; i < 155; i++) {
-        const x = 100 + Math.random() * (WORLD_SIZE - 200);
-        const y = 100 + Math.random() * (WORLD_SIZE - 200);
-        if (Math.hypot(x - WORLD_SIZE / 2, y - WORLD_SIZE / 2) < 150) continue;
-        const b = biomeAt(x, y);
-        let kind = "tree";
-        const r = Math.random();
-        if (b === "Aether Rift") kind = r < 0.52 ? "crystal" : r < 0.82 ? "rock" : "tree";
-        else if (b === "Obsidian Ridge") kind = r < 0.58 ? "rock" : r < 0.8 ? "crystal" : "tree";
-        else kind = r < 0.6 ? "tree" : r < 0.86 ? "rock" : "crystal";
-
-        nodes.push({
-          x,
-          y,
-          kind,
-          radius: kind === "tree" ? 24 : kind === "rock" ? 22 : 18,
-          hp: kind === "tree" ? 30 : kind === "rock" ? 45 : 40,
-          maxHp: kind === "tree" ? 30 : kind === "rock" ? 45 : 40,
-          pulse: Math.random() * Math.PI * 2,
-        });
-      }
-      return nodes;
+    let audioCtx;
+    function beep(freq, dur = 0.08, type = "sine", vol = 0.08) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.value = vol;
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start();
+        o.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
     }
 
-    function initGame() {
-      game = {
-        running: true,
-        paused: false,
-        over: false,
-        time: 4, // start in early morning
-        day: 1,
-        lastPhase: "dawn",
-        score: 0,
-        kills: 0,
-        hazardMultiplier: 1.0,
-        activeEffect: "calm",
-        directorCooldown: 0,
-        directorBusy: false,
-        recentEvents: [],
-        spawnTimer: 2.5,
-        player: {
-          x: WORLD_SIZE / 2,
-          y: WORLD_SIZE / 2,
-          vx: 0,
-          vy: 0,
-          radius: 16,
-          hp: 100,
-          maxHp: 100,
-          stamina: 100,
-          maxStamina: 100,
-          warmth: 100,
-          maxWarmth: 100,
-          wood: 5,
-          stone: 3,
-          aether: 2,
-          level: 1,
-          attackCooldown: 0,
-          dashCooldown: 0,
-          invuln: 0,
-          aimAngle: 0,
-        },
-        camera: { x: WORLD_SIZE / 2, y: WORLD_SIZE / 2 },
-        nodes: createWorldResources(),
-        structures: [
-          { kind: "campfire", x: WORLD_SIZE / 2 + 52, y: WORLD_SIZE / 2 - 28, hp: 140, maxHp: 140, fireCooldown: 0 }
-        ],
-        enemies: [],
-        projectiles: [],
-        particles: [],
-        slashes: [],
-      };
-      ui.eventTitle.textContent = "Calm Before the Rift";
-      ui.eventNarrative.textContent = "Your starter campfire burns nearby. Gather timber, slate, and Aether Shards before dusk.";
-      ui.hazardMeta.textContent = "Hazard ×1.00";
-      syncHud();
-    }
-
-    function getPhaseInfo(t) {
-      const norm = (t % DAY_LENGTH) / DAY_LENGTH;
-      if (norm < 0.2) return { phase: "dawn", darkness: 0.32 * (1 - norm / 0.2) };
-      if (norm < 0.58) return { phase: "day", darkness: 0.04 };
-      if (norm < 0.74) return { phase: "dusk", darkness: 0.62 * ((norm - 0.58) / 0.16) };
-      return { phase: "night", darkness: 0.68 };
-    }
-
-    function spawnParticles(x, y, color, count = 8, speed = 90) {
-      for (let i = 0; i < count; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const sp = speed * (0.35 + Math.random() * 0.85);
-        game.particles.push({
-          x, y,
-          vx: Math.cos(a) * sp,
-          vy: Math.sin(a) * sp,
-          life: 0.35 + Math.random() * 0.35,
-          maxLife: 0.7,
-          size: 2 + Math.random() * 3,
-          color,
-        });
+    function moveLane(dir) {
+      if (!running) return;
+      const next = Math.max(0, Math.min(2, lane + dir));
+      if (next !== lane) {
+        lane = next;
+        beep(320, 0.05, "triangle", 0.05);
       }
     }
 
-    function spawnEnemy() {
-      const p = game.player;
-      const angle = Math.random() * Math.PI * 2;
-      const dist = 420 + Math.random() * 240;
-      const x = Math.max(40, Math.min(WORLD_SIZE - 40, p.x + Math.cos(angle) * dist));
-      const y = Math.max(40, Math.min(WORLD_SIZE - 40, p.y + Math.sin(angle) * dist));
-      const wisp = Math.random() < 0.35 + game.day * 0.04;
-      const scale = 1 + (game.day - 1) * 0.16;
-      game.enemies.push({
-        x, y,
-        kind: wisp ? "wisp" : "stalker",
-        radius: wisp ? 14 : 18,
-        hp: Math.round((wisp ? 34 : 58) * scale),
-        maxHp: Math.round((wisp ? 34 : 58) * scale),
-        speed: (wisp ? 128 : 96) * Math.min(1.5, 0.92 + game.hazardMultiplier * 0.15),
-        damage: Math.round((wisp ? 10 : 15) * scale),
-        hitFlash: 0,
-        attackTimer: 0,
-      });
-    }
-
-    function canAfford(recipe) {
-      const p = game.player;
-      return p.wood >= recipe.wood && p.stone >= recipe.stone && p.aether >= recipe.aether;
-    }
-
-    function spend(recipe) {
-      const p = game.player;
-      p.wood -= recipe.wood;
-      p.stone -= recipe.stone;
-      p.aether -= recipe.aether;
-    }
-
-    function craft(kind) {
-      if (!game || !game.running || game.paused || game.over) return;
-      const recipe = RECIPES[kind];
-      if (!recipe || !canAfford(recipe)) {
-        showToast("Insufficient resources");
-        playTone(170, 0.08, "sawtooth", 0.05);
-        return;
+    function jump() {
+      if (!running) return;
+      if (yOffset <= 0.01) {
+        vy = 21;
+        sliding = false;
+        slideTimer = 0;
+        beep(440, 0.1, "sine", 0.06);
       }
+    }
 
-      const p = game.player;
-      spend(recipe);
+    function slide() {
+      if (!running) return;
+      if (yOffset > 0.1) vy = -28;
+      sliding = true;
+      slideTimer = 0.55;
+      beep(190, 0.08, "sawtooth", 0.04);
+    }
 
-      if (kind === "tonic") {
-        p.hp = Math.min(p.maxHp, p.hp + 35);
-        p.stamina = Math.min(p.maxStamina, p.stamina + 40);
-        p.warmth = Math.min(p.maxWarmth, p.warmth + 25);
-        spawnParticles(p.x, p.y, "#34d399", 16, 120);
-        showToast("Drank Aether Tonic (+HP / Stamina / Warmth)");
-        playTone(540, 0.14, "triangle");
-      } else if (kind === "upgrade") {
-        p.level += 1;
-        p.maxHp += 10;
-        p.hp = Math.min(p.maxHp, p.hp + 15);
-        spawnParticles(p.x, p.y, "#c084fc", 20, 140);
-        showToast(`Arcane Edge upgraded to Lv.${p.level}!`);
-        playTone(680, 0.16, "triangle");
+    window.addEventListener("keydown", (e) => {
+      if (["ArrowLeft", "KeyA"].includes(e.code)) moveLane(-1);
+      if (["ArrowRight", "KeyD"].includes(e.code)) moveLane(1);
+      if (["ArrowUp", "KeyW", "Space"].includes(e.code)) { e.preventDefault(); jump(); }
+      if (["ArrowDown", "KeyS"].includes(e.code)) slide();
+    });
+
+    let touchStartX = 0, touchStartY = 0;
+    canvas.addEventListener("touchstart", (e) => {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    canvas.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx > 25) moveLane(1);
+        else if (dx < -25) moveLane(-1);
       } else {
-        const px = Math.max(40, Math.min(WORLD_SIZE - 40, p.x + Math.cos(p.aimAngle) * 48));
-        const py = Math.max(40, Math.min(WORLD_SIZE - 40, p.y + Math.sin(p.aimAngle) * 48));
-        const hpMap = { campfire: 140, turret: 180, wall: 260 };
-        game.structures.push({
-          kind,
-          x: px,
-          y: py,
-          hp: hpMap[kind],
-          maxHp: hpMap[kind],
-          fireCooldown: 0,
-        });
-        spawnParticles(px, py, kind === "campfire" ? "#fbbf24" : "#38bdf8", 14, 100);
-        showToast(`Placed ${kind === "campfire" ? "Campfire" : kind === "turret" ? "Aether Turret" : "Stone Wall"}`);
-        playTone(440, 0.1, "sine");
+        if (dy < -25) jump();
+        else if (dy > 25) slide();
       }
-      game.score += 15;
-      syncHud();
-    }
+    }, { passive: true });
 
-    function playerAttack() {
-      const p = game.player;
-      if (p.attackCooldown > 0) return;
-      p.attackCooldown = Math.max(0.18, 0.34 - (p.level - 1) * 0.025);
-
-      const dmg = 18 + (p.level - 1) * 8;
-      // Fire arcane bolt toward cursor
-      game.projectiles.push({
-        x: p.x + Math.cos(p.aimAngle) * 18,
-        y: p.y + Math.sin(p.aimAngle) * 18,
-        vx: Math.cos(p.aimAngle) * (460 + p.level * 25),
-        vy: Math.sin(p.aimAngle) * (460 + p.level * 25),
-        life: 0.95,
-        damage: dmg,
-        friendly: true,
-        color: "#38bdf8",
-      });
-
-      // Melee arc for harvesting nearby nodes and close enemies
-      game.slashes.push({ x: p.x, y: p.y, angle: p.aimAngle, life: 0.16, maxLife: 0.16 });
-      playTone(320 + p.level * 20, 0.07, "triangle", 0.05);
-
-      for (let i = game.nodes.length - 1; i >= 0; i--) {
-        const n = game.nodes[i];
-        const dist = Math.hypot(n.x - p.x, n.y - p.y);
-        if (dist <= 62 + n.radius) {
-          n.hp -= dmg;
-          spawnParticles(n.x, n.y, n.kind === "tree" ? "#4ade80" : n.kind === "rock" ? "#94a3b8" : "#c084fc", 6, 70);
-          if (n.hp <= 0) {
-            if (n.kind === "tree") p.wood += 2 + Math.floor(Math.random() * 2);
-            else if (n.kind === "rock") p.stone += 2 + Math.floor(Math.random() * 2);
-            else p.aether += 1 + Math.floor(Math.random() * 2);
-            game.score += 10;
-            playTone(520, 0.08, "sine", 0.06);
-            game.nodes.splice(i, 1);
-            // Respawn a distant node to keep world sustainable
-            const rx = 100 + Math.random() * (WORLD_SIZE - 200);
-            const ry = 100 + Math.random() * (WORLD_SIZE - 200);
-            game.nodes.push({
-              x: rx, y: ry, kind: n.kind, radius: n.radius, hp: n.maxHp, maxHp: n.maxHp, pulse: 0
-            });
-          }
-        }
-      }
-    }
-
-    async function invokeDirector(manual = false) {
-      if (!game || game.directorBusy || game.over) return;
-      if (manual && game.directorCooldown > 0) {
-        showToast(`Director recharging (${Math.ceil(game.directorCooldown)}s)`);
-        return;
-      }
-
-      game.directorBusy = true;
-      ui.directorBtn.disabled = true;
-      ui.directorBtn.textContent = "Consulting...";
-
-      const p = game.player;
-      const { phase } = getPhaseInfo(game.time);
-      const payload = {
-        day: game.day,
-        time_of_day: phase,
-        hp: Math.round(p.hp),
-        stamina: Math.round(p.stamina),
-        warmth: Math.round(p.warmth),
-        wood: p.wood,
-        stone: p.stone,
-        aether: p.aether,
-        turrets: game.structures.filter((s) => s.kind === "turret").length,
-        kills: game.kills,
-        biome: biomeAt(p.x, p.y),
-        recent_events: game.recentEvents.slice(-5),
-      };
-
+    async function triggerDirector() {
+      const banner = document.getElementById("director-banner");
+      const text = document.getElementById("director-text");
       try {
         const res = await fetch("/api/ai/director", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({
+            biome: BIOMES[biomeIdx].name,
+            day: Math.max(1, Math.floor(score / 400) + 1),
+            hp: 100
+          })
         });
-        if (!res.ok) throw new Error("Director request failed");
-        const ev = await res.json();
-
-        game.hazardMultiplier = ev.hazard_multiplier;
-        game.activeEffect = ev.effect_type;
-        game.recentEvents.push(ev.title);
-        if (game.recentEvents.length > 6) game.recentEvents.shift();
-
-        p.wood = Math.max(0, p.wood + (ev.resource_bonus?.wood || 0));
-        p.stone = Math.max(0, p.stone + (ev.resource_bonus?.stone || 0));
-        p.aether = Math.max(0, p.aether + (ev.resource_bonus?.aether || 0));
-        p.hp = Math.max(1, Math.min(p.maxHp, p.hp + (ev.heal || 0)));
-
-        ui.eventTitle.textContent = ev.title;
-        ui.eventNarrative.textContent = ev.narrative;
-        ui.hazardMeta.textContent = `Hazard ×${ev.hazard_multiplier.toFixed(2)}`;
-        ui.modeBadge.textContent = ev.source === "gemini" ? "Gemini AI" : "Procedural";
-        ui.modeBadge.classList.toggle("ai", ev.source === "gemini");
-
-        spawnParticles(p.x, p.y, ev.heal >= 0 ? "#fbbf24" : "#a855f7", 18, 130);
-        showToast(`Director: ${ev.title}`);
-        playTone(ev.heal >= 0 ? 600 : 240, 0.16, "triangle", 0.06);
-        game.directorCooldown = 14;
+        const data = await res.json();
+        const msg = data.title || data.event || data.narrative || "Aether surge detected!";
+        text.textContent = msg;
+        banner.classList.remove("hidden");
+        biomeIdx = (biomeIdx + 1) % BIOMES.length;
+        document.getElementById("hud-biome").textContent = BIOMES[biomeIdx].name;
+        speed = Math.min(44, speed + 1.5);
+        setTimeout(() => banner.classList.add("hidden"), 5500);
       } catch (_) {
-        showToast("Director signal lost in static");
-      } finally {
-        game.directorBusy = false;
-        ui.directorBtn.disabled = false;
-        ui.directorBtn.textContent = "Invoke (E)";
-        syncHud();
+        text.textContent = "Rift wind shifts ahead - stay sharp!";
+        banner.classList.remove("hidden");
+        setTimeout(() => banner.classList.add("hidden"), 3500);
       }
     }
 
-    function update(dt) {
-      if (!game || !game.running || game.paused || game.over) return;
-
-      const p = game.player;
-      game.time += dt;
-      const newDay = Math.floor(game.time / DAY_LENGTH) + 1;
-      if (newDay > game.day) {
-        game.day = newDay;
-        game.score += 100;
-        showToast(`Survived to Day ${game.day}! (+100 score)`);
-      }
-
-      const { phase } = getPhaseInfo(game.time);
-      if (phase !== game.lastPhase) {
-        game.lastPhase = phase;
-        if (phase === "dusk" || phase === "dawn") {
-          invokeDirector(false);
-        }
-      }
-
-      if (game.directorCooldown > 0) game.directorCooldown = Math.max(0, game.directorCooldown - dt);
-      if (p.attackCooldown > 0) p.attackCooldown -= dt;
-      if (p.dashCooldown > 0) p.dashCooldown -= dt;
-      if (p.invuln > 0) p.invuln -= dt;
-
-      // Movement
-      let mx = 0, my = 0;
-      if (keys["KeyW"] || keys["ArrowUp"]) my -= 1;
-      if (keys["KeyS"] || keys["ArrowDown"]) my += 1;
-      if (keys["KeyA"] || keys["ArrowLeft"]) mx -= 1;
-      if (keys["KeyD"] || keys["ArrowRight"]) mx += 1;
-      const mag = Math.hypot(mx, my);
-      if (mag > 0) { mx /= mag; my /= mag; }
-
-      const sprinting = (keys["ShiftLeft"] || keys["ShiftRight"]) && p.stamina > 8 && mag > 0;
-      const moveSpeed = sprinting ? 285 : 185;
-      if (sprinting) {
-        p.stamina = Math.max(0, p.stamina - 28 * dt);
-        if (Math.random() < 0.35) spawnParticles(p.x, p.y, "#38bdf8", 1, 30);
-      } else {
-        p.stamina = Math.min(p.maxStamina, p.stamina + 16 * dt);
-      }
-
-      p.x = Math.max(24, Math.min(WORLD_SIZE - 24, p.x + mx * moveSpeed * dt));
-      p.y = Math.max(24, Math.min(WORLD_SIZE - 24, p.y + my * moveSpeed * dt));
-
-      // Aim angle in world coords
-      const worldMouseX = mouse.x + game.camera.x - window.innerWidth / 2;
-      const worldMouseY = mouse.y + game.camera.y - window.innerHeight / 2;
-      p.aimAngle = Math.atan2(worldMouseY - p.y, worldMouseX - p.x);
-
-      if (mouse.down || keys["Space"]) {
-        playerAttack();
-      }
-
-      // Warmth & campfire aura
-      let nearFire = false;
-      for (const s of game.structures) {
-        if (s.kind === "campfire" && Math.hypot(s.x - p.x, s.y - p.y) < 150) {
-          nearFire = true;
-          break;
-        }
-      }
-      const chillRate = (phase === "night" ? 2.4 : 0.85) * (game.activeEffect === "ember_chill" ? 1.45 : 1);
-      if (nearFire) {
-        p.warmth = Math.min(p.maxWarmth, p.warmth + 14 * dt);
-        p.hp = Math.min(p.maxHp, p.hp + 2.2 * dt);
-      } else {
-        p.warmth = Math.max(0, p.warmth - chillRate * dt);
-      }
-      if (p.warmth <= 0) {
-        p.hp -= 4.5 * dt;
-      }
-
-      // Structures (turrets fire at nearest enemy)
-      for (let i = game.structures.length - 1; i >= 0; i--) {
-        const s = game.structures[i];
-        if (s.kind === "turret") {
-          s.fireCooldown -= dt;
-          if (s.fireCooldown <= 0 && game.enemies.length > 0) {
-            let best = null;
-            let bestD = 320;
-            for (const e of game.enemies) {
-              const d = Math.hypot(e.x - s.x, e.y - s.y);
-              if (d < bestD) { bestD = d; best = e; }
-            }
-            if (best) {
-              const ang = Math.atan2(best.y - s.y, best.x - s.x);
-              game.projectiles.push({
-                x: s.x, y: s.y,
-                vx: Math.cos(ang) * 440,
-                vy: Math.sin(ang) * 440,
-                life: 0.9,
-                damage: 20,
-                friendly: true,
-                color: "#c084fc",
-              });
-              s.fireCooldown = 0.72;
-            }
-          }
-        }
-        if (s.hp <= 0) {
-          spawnParticles(s.x, s.y, "#f59e0b", 12, 90);
-          game.structures.splice(i, 1);
-        }
-      }
-
-      // Enemy spawning
-      const maxEnemies = Math.min(36, 4 + game.day * 3 + (phase === "night" ? 6 : 0));
-      const baseInterval = phase === "night" ? 1.85 : phase === "dusk" ? 2.6 : 4.4;
-      game.spawnTimer -= dt * game.hazardMultiplier;
-      if (game.spawnTimer <= 0 && game.enemies.length < maxEnemies) {
-        spawnEnemy();
-        game.spawnTimer = Math.max(0.75, baseInterval - game.day * 0.14);
-      }
-
-      // Projectiles
-      for (let i = game.projectiles.length - 1; i >= 0; i--) {
-        const pr = game.projectiles[i];
-        pr.x += pr.vx * dt;
-        pr.y += pr.vy * dt;
-        pr.life -= dt;
-        if (pr.life <= 0) {
-          game.projectiles.splice(i, 1);
-          continue;
-        }
-        if (pr.friendly) {
-          for (let j = game.enemies.length - 1; j >= 0; j--) {
-            const e = game.enemies[j];
-            if (Math.hypot(e.x - pr.x, e.y - pr.y) <= e.radius + 6) {
-              e.hp -= pr.damage;
-              e.hitFlash = 0.12;
-              spawnParticles(pr.x, pr.y, pr.color, 6, 80);
-              game.projectiles.splice(i, 1);
-              if (e.hp <= 0) {
-                game.kills += 1;
-                game.score += e.kind === "wisp" ? 30 : 25;
-                if (Math.random() < 0.45) p.aether += 1;
-                spawnParticles(e.x, e.y, "#a855f7", 14, 120);
-                playTone(210, 0.11, "sawtooth", 0.05);
-                game.enemies.splice(j, 1);
-              }
-              break;
-            }
-          }
-        }
-      }
-
-      // Enemies AI
-      for (const e of game.enemies) {
-        if (e.hitFlash > 0) e.hitFlash -= dt;
-        if (e.attackTimer > 0) e.attackTimer -= dt;
-
-        // Check nearby walls/turrets to block or damage
-        let target = p;
-        let minD = Math.hypot(p.x - e.x, p.y - e.y);
-        for (const s of game.structures) {
-          if (s.kind === "wall" || s.kind === "turret") {
-            const sd = Math.hypot(s.x - e.x, s.y - e.y);
-            if (sd < 72 && sd < minD) { target = s; minD = sd; }
-          }
-        }
-
-        const ang = Math.atan2(target.y - e.y, target.x - e.x);
-        if (minD > (target === p ? p.radius + e.radius - 2 : 22)) {
-          e.x += Math.cos(ang) * e.speed * dt;
-          e.y += Math.sin(ang) * e.speed * dt;
-        } else if (e.attackTimer <= 0) {
-          if (target === p && p.invuln <= 0) {
-            p.hp -= e.damage;
-            p.invuln = 0.45;
-            spawnParticles(p.x, p.y, "#fb7185", 10, 110);
-            playTone(130, 0.12, "square", 0.07);
-            e.attackTimer = 0.85;
-            if (p.hp <= 0) {
-              triggerGameOver(e.kind === "wisp" ? "Consumed by a Rift Wisp" : "Slain by a Shadow Stalker");
-              return;
-            }
-          } else if (target !== p) {
-            target.hp -= e.damage;
-            e.attackTimer = 0.9;
-          }
-        }
-      }
-
-      if (p.hp <= 0) {
-        triggerGameOver("Froze in the Aether Chill");
-        return;
-      }
-
-      // Particles & Slashes
-      for (let i = game.particles.length - 1; i >= 0; i--) {
-        const pt = game.particles[i];
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        pt.life -= dt;
-        if (pt.life <= 0) game.particles.splice(i, 1);
-      }
-      for (let i = game.slashes.length - 1; i >= 0; i--) {
-        game.slashes[i].life -= dt;
-        if (game.slashes[i].life <= 0) game.slashes.splice(i, 1);
-      }
-
-      // Smooth camera follow
-      game.camera.x += (p.x - game.camera.x) * Math.min(1, dt * 8);
-      game.camera.y += (p.y - game.camera.y) * Math.min(1, dt * 8);
-
-      syncHud();
-    }
-
-    function syncHud() {
-      if (!game) return;
-      const p = game.player;
-      ui.hpBar.style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
-      ui.hpVal.textContent = Math.max(0, Math.round(p.hp));
-      ui.staminaBar.style.width = `${Math.max(0, (p.stamina / p.maxStamina) * 100)}%`;
-      ui.staminaVal.textContent = Math.round(p.stamina);
-      ui.warmthBar.style.width = `${Math.max(0, (p.warmth / p.maxWarmth) * 100)}%`;
-      ui.warmthVal.textContent = Math.round(p.warmth);
-
-      ui.woodVal.textContent = p.wood;
-      ui.stoneVal.textContent = p.stone;
-      ui.aetherVal.textContent = p.aether;
-      ui.lvlVal.textContent = p.level;
-
-      const { phase } = getPhaseInfo(game.time);
-      ui.dayBanner.textContent = `DAY ${game.day} • ${phase.toUpperCase()}`;
-      ui.scoreBanner.textContent = `Score ${game.score} • Kills ${game.kills} • ${biomeAt(p.x, p.y)}`;
-
-      ui.craftBtns.forEach((btn) => {
-        const k = btn.dataset.craft;
-        btn.disabled = !canAfford(RECIPES[k]);
-      });
-    }
-
-    function draw() {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      ctx.clearRect(0, 0, w, h);
-
-      if (!game) return;
-      const camX = game.camera.x - w / 2;
-      const camY = game.camera.y - h / 2;
-
-      // Ground biomes
-      ctx.save();
-      ctx.translate(-camX, -camY);
-
-      ctx.fillStyle = "#0a1520";
-      ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
-
-      // Obsidian Ridge (top-right)
-      ctx.fillStyle = "#111827";
-      ctx.fillRect(1250, 0, WORLD_SIZE - 1250, 1200);
-
-      // Aether Rift (bottom-right)
-      ctx.fillStyle = "#17112b";
-      ctx.fillRect(1350, 1200, WORLD_SIZE - 1350, WORLD_SIZE - 1200);
-
-      // Subtle grid
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.055)";
-      ctx.lineWidth = 1;
-      const startX = Math.max(0, Math.floor(camX / 80) * 80);
-      const endX = Math.min(WORLD_SIZE, camX + w + 80);
-      const startY = Math.max(0, Math.floor(camY / 80) * 80);
-      const endY = Math.min(WORLD_SIZE, camY + h + 80);
-      for (let gx = startX; gx <= endX; gx += 80) {
-        ctx.beginPath(); ctx.moveTo(gx, startY); ctx.lineTo(gx, endY); ctx.stroke();
-      }
-      for (let gy = startY; gy <= endY; gy += 80) {
-        ctx.beginPath(); ctx.moveTo(startX, gy); ctx.lineTo(endX, gy); ctx.stroke();
-      }
-
-      // World border
-      ctx.strokeStyle = "rgba(168, 85, 247, 0.45)";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
-
-      // Resource nodes
-      for (const n of game.nodes) {
-        if (n.x < camX - 60 || n.x > camX + w + 60 || n.y < camY - 60 || n.y > camY + h + 60) continue;
-        if (n.kind === "tree") {
-          ctx.fillStyle = "#14532d";
-          ctx.beginPath(); ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#22c55e";
-          ctx.beginPath(); ctx.arc(n.x - 4, n.y - 4, n.radius * 0.65, 0, Math.PI * 2); ctx.fill();
-        } else if (n.kind === "rock") {
-          ctx.fillStyle = "#475569";
-          ctx.beginPath(); ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#94a3b8";
-          ctx.beginPath(); ctx.arc(n.x - 5, n.y - 5, n.radius * 0.45, 0, Math.PI * 2); ctx.fill();
-        } else {
-          const glow = 0.75 + Math.sin(game.time * 4 + n.pulse) * 0.25;
-          ctx.fillStyle = `rgba(168, 85, 247, ${0.24 * glow})`;
-          ctx.beginPath(); ctx.arc(n.x, n.y, n.radius * 1.5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#c084fc";
-          ctx.beginPath();
-          ctx.moveTo(n.x, n.y - n.radius);
-          ctx.lineTo(n.x + n.radius * 0.7, n.y);
-          ctx.lineTo(n.x, n.y + n.radius);
-          ctx.lineTo(n.x - n.radius * 0.7, n.y);
-          ctx.closePath();
-          ctx.fill();
-        }
-      }
-
-      // Structures
-      for (const s of game.structures) {
-        if (s.kind === "campfire") {
-          const flicker = 0.88 + Math.sin(game.time * 12) * 0.12;
-          ctx.fillStyle = "rgba(251, 191, 36, 0.15)";
-          ctx.beginPath(); ctx.arc(s.x, s.y, 130 * flicker, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#78350f";
-          ctx.beginPath(); ctx.arc(s.x, s.y, 15, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#f59e0b";
-          ctx.beginPath(); ctx.arc(s.x, s.y, 10 * flicker, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#fef08a";
-          ctx.beginPath(); ctx.arc(s.x, s.y, 5 * flicker, 0, Math.PI * 2); ctx.fill();
-        } else if (s.kind === "turret") {
-          ctx.fillStyle = "#1e293b";
-          ctx.beginPath(); ctx.arc(s.x, s.y, 18, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = "#38bdf8";
-          ctx.lineWidth = 2.5;
-          ctx.stroke();
-          ctx.fillStyle = "#c084fc";
-          ctx.beginPath(); ctx.arc(s.x, s.y, 7, 0, Math.PI * 2); ctx.fill();
-        } else {
-          ctx.fillStyle = "#64748b";
-          ctx.fillRect(s.x - 18, s.y - 18, 36, 36);
-          ctx.strokeStyle = "#cbd5e1";
-          ctx.lineWidth = 2;
-          ctx.strokeRect(s.x - 18, s.y - 18, 36, 36);
-        }
-      }
-
-      // Enemies
-      for (const e of game.enemies) {
-        ctx.fillStyle = e.hitFlash > 0 ? "#ffffff" : (e.kind === "wisp" ? "#a855f7" : "#ef4444");
-        ctx.beginPath(); ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#090d16";
-        ctx.beginPath(); ctx.arc(e.x - 4, e.y - 3, 2.5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(e.x + 4, e.y - 3, 2.5, 0, Math.PI * 2); ctx.fill();
-
-        if (e.hp < e.maxHp) {
-          ctx.fillStyle = "rgba(0,0,0,0.6)";
-          ctx.fillRect(e.x - 16, e.y - e.radius - 10, 32, 4);
-          ctx.fillStyle = "#fb7185";
-          ctx.fillRect(e.x - 16, e.y - e.radius - 10, 32 * (e.hp / e.maxHp), 4);
-        }
-      }
-
-      // Projectiles
-      for (const pr of game.projectiles) {
-        ctx.fillStyle = pr.color;
-        ctx.beginPath(); ctx.arc(pr.x, pr.y, 5, 0, Math.PI * 2); ctx.fill();
-      }
-
-      // Slashes
-      for (const sl of game.slashes) {
-        ctx.strokeStyle = `rgba(56, 189, 248, ${sl.life / sl.maxLife})`;
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(sl.x, sl.y, 44, sl.angle - 0.8, sl.angle + 0.8);
-        ctx.stroke();
-      }
-
-      // Player
-      const p = game.player;
-      ctx.fillStyle = p.invuln > 0 && Math.floor(game.time * 20) % 2 === 0 ? "#fda4af" : "#38bdf8";
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#e0f2fe";
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-
-      // Aim indicator
-      ctx.strokeStyle = "rgba(224, 242, 254, 0.7)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(p.x + Math.cos(p.aimAngle) * 16, p.y + Math.sin(p.aimAngle) * 16);
-      ctx.lineTo(p.x + Math.cos(p.aimAngle) * 28, p.y + Math.sin(p.aimAngle) * 28);
-      ctx.stroke();
-
-      // Particles
-      for (const pt of game.particles) {
-        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-        ctx.fillStyle = pt.color;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      ctx.restore();
-
-      // Day/Night darkness overlay using offscreen lightCanvas so terrain stays visible
-      const { darkness } = getPhaseInfo(game.time);
-      if (darkness > 0.05) {
-        lightCtx.clearRect(0, 0, w, h);
-        lightCtx.globalCompositeOperation = "source-over";
-        lightCtx.fillStyle = `rgba(3, 6, 16, ${darkness})`;
-        lightCtx.fillRect(0, 0, w, h);
-
-        lightCtx.globalCompositeOperation = "destination-out";
-        const drawLight = (wx, wy, rad) => {
-          const sx = wx - camX;
-          const sy = wy - camY;
-          const grad = lightCtx.createRadialGradient(sx, sy, rad * 0.15, sx, sy, rad);
-          grad.addColorStop(0, "rgba(0,0,0,0.98)");
-          grad.addColorStop(1, "rgba(0,0,0,0)");
-          lightCtx.fillStyle = grad;
-          lightCtx.beginPath(); lightCtx.arc(sx, sy, rad, 0, Math.PI * 2); lightCtx.fill();
-        };
-        drawLight(p.x, p.y, 200);
-        for (const s of game.structures) {
-          if (s.kind === "campfire") drawLight(s.x, s.y, 245);
-          else if (s.kind === "turret") drawLight(s.x, s.y, 135);
-        }
-        ctx.drawImage(lightCanvas, 0, 0, w, h);
-      }
-    }
-
-    async function loadConfigAndLeaderboard() {
-      try {
-        const cfgRes = await fetch("/api/config");
-        if (cfgRes.ok) {
-          const cfg = await cfgRes.json();
-          ui.modeBadge.textContent = cfg.ai_enabled ? "Gemini AI Ready" : "Procedural";
-          ui.modeBadge.classList.toggle("ai", Boolean(cfg.ai_enabled));
-        }
-      } catch (_) {}
-
-      try {
-        const lbRes = await fetch("/api/leaderboard?limit=8");
-        if (!lbRes.ok) throw new Error();
-        const rows = await lbRes.json();
-        if (rows.length === 0) {
-          ui.leaderboardList.innerHTML = `<div class="sub-meta">No runs recorded yet. Claim the first survival record!</div>`;
-          return;
-        }
-        ui.leaderboardList.innerHTML = rows.map((r, i) => `
-          <div class="lb-row">
-            <span>#${i + 1}</span>
-            <span>${escapeHtml(r.callsign)}</span>
-            <span>Day ${r.days_survived}</span>
-            <span style="text-align:right;color:#7dd3fc;font-weight:700">${r.score}</span>
-          </div>
-        `).join("");
-      } catch (_) {
-        ui.leaderboardList.innerHTML = `<div class="sub-meta">Leaderboard offline.</div>`;
-      }
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (c) => (
-        { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
-      ));
-    }
-
-    async function triggerGameOver(cause) {
-      game.over = true;
-      game.running = false;
-      ui.modalHeading.textContent = "Rift Claimed You";
-      ui.modalSub.textContent = `${cause} on Day ${game.day} with Score ${game.score} and ${game.kills} kills.`;
-      ui.startBtn.textContent = "Play Again";
-      ui.menuOverlay.classList.remove("hidden");
-
+    async function saveAndLoadLeaderboard() {
+      const box = document.getElementById("leaderboard-box");
       try {
         await fetch("/api/leaderboard", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            callsign: ui.callsignInput.value.trim() || "AetherScout",
-            score: game.score,
-            days_survived: game.day,
-            kills: game.kills,
-            cause,
-          }),
+            player: playerName,
+            score: Math.floor(score),
+            days: Math.max(1, Math.floor(score / 400) + 1),
+            biome: BIOMES[biomeIdx].name
+          })
         });
       } catch (_) {}
-      loadConfigAndLeaderboard();
+      try {
+        const res = await fetch("/api/leaderboard");
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : (data.entries || data.leaderboard || []);
+        box.innerHTML = rows.length
+          ? '<div class="text-amber-400 font-bold mb-1">Top Runners</div>' +
+            rows.slice(0, 6).map((r, i) =>
+              `<div class="flex justify-between py-0.5 border-b border-slate-800/80">
+                <span>#${i + 1} ${r.player || r.player_name || "Runner"}</span>
+                <span class="text-amber-300 font-semibold">${r.score ?? 0}</span>
+              </div>`
+            ).join("")
+          : '<div class="text-slate-400">No scores yet.</div>';
+      } catch (_) {
+        box.innerHTML = '<div class="text-slate-500">Leaderboard unavailable.</div>';
+      }
     }
 
-    function loop(ts) {
-      const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
-      lastTs = ts;
-      update(dt);
-      draw();
+    function startGame() {
+      const inputName = document.getElementById("player-name").value.trim();
+      playerName = inputName || "Runner";
+      lane = 1;
+      playerX = 1;
+      yOffset = 0;
+      vy = 0;
+      sliding = false;
+      slideTimer = 0;
+      speed = 20;
+      score = 0;
+      orbs = 0;
+      biomeIdx = 0;
+      objects = [];
+      spawnTimer = 0.6;
+      directorTimer = 18;
+      shake = 0;
+      running = true;
+
+      document.getElementById("start-overlay").classList.add("hidden");
+      document.getElementById("gameover-overlay").classList.add("hidden");
+      document.getElementById("hud").classList.remove("hidden");
+      document.getElementById("hud-biome").textContent = BIOMES[biomeIdx].name;
+
+      lastTime = performance.now();
       requestAnimationFrame(loop);
     }
 
-    window.addEventListener("keydown", (e) => {
-      if (document.activeElement === ui.callsignInput) return;
-      if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
-      keys[e.code] = true;
-      if (e.code === "Digit1") craft("campfire");
-      if (e.code === "Digit2") craft("turret");
-      if (e.code === "Digit3") craft("tonic");
-      if (e.code === "Digit4") craft("upgrade");
-      if (e.code === "Digit5") craft("wall");
-      if (e.code === "KeyE") invokeDirector(true);
-      if ((e.code === "KeyP" || e.code === "Escape") && game && game.running && !game.over) {
-        game.paused = !game.paused;
-        ui.pauseBtn.textContent = game.paused ? "Resume (P)" : "Pause (P)";
-        showToast(game.paused ? "Paused" : "Resumed");
+    function crash() {
+      running = false;
+      shake = 14;
+      beep(120, 0.35, "sawtooth", 0.12);
+      document.getElementById("final-score").textContent = Math.floor(score);
+      document.getElementById("final-orbs").textContent = orbs;
+      document.getElementById("gameover-overlay").classList.remove("hidden");
+      saveAndLoadLeaderboard();
+    }
+
+    function spawnWave() {
+      const lanes = [0, 1, 2];
+      const obsLane = lanes[Math.floor(Math.random() * 3)];
+      const roll = Math.random();
+
+      if (roll < 0.36) {
+        objects.push({ lane: obsLane, z: 98, type: "train", hit: false });
+      } else if (roll < 0.68) {
+        objects.push({ lane: obsLane, z: 98, type: "barrier", hit: false });
+      } else {
+        objects.push({ lane: obsLane, z: 98, type: "gate", hit: false });
       }
-    });
-    window.addEventListener("keyup", (e) => { keys[e.code] = false; });
 
-    canvas.addEventListener("mousemove", (e) => {
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
-    });
-    canvas.addEventListener("mousedown", () => { mouse.down = true; });
-    window.addEventListener("mouseup", () => { mouse.down = false; });
+      const orbLane = (obsLane + (Math.random() < 0.5 ? 1 : 2)) % 3;
+      for (let i = 0; i < 3; i++) {
+        objects.push({ lane: orbLane, z: 90 + i * 7, type: "orb", hit: false });
+      }
+    }
 
-    ui.craftBtns.forEach((btn) => {
-      btn.addEventListener("click", () => craft(btn.dataset.craft));
-    });
-    ui.directorBtn.addEventListener("click", () => invokeDirector(true));
-    ui.pauseBtn.addEventListener("click", () => {
-      if (!game || !game.running || game.over) return;
-      game.paused = !game.paused;
-      ui.pauseBtn.textContent = game.paused ? "Resume (P)" : "Pause (P)";
-    });
-    ui.muteBtn.addEventListener("click", () => {
-      muted = !muted;
-      ui.muteBtn.textContent = muted ? "Sound: Off" : "Sound: On";
-    });
+    function update(dt) {
+      if (!running) return;
+      speed = Math.min(46, speed + dt * 0.45);
+      score += speed * dt * 1.4;
+      roadOffset = (roadOffset + speed * dt) % 10;
 
-    ui.startBtn.addEventListener("click", () => {
-      ui.menuOverlay.classList.add("hidden");
-      initGame();
-      playTone(440, 0.12, "triangle");
-    });
+      playerX += (lane - playerX) * Math.min(1, dt * 14);
 
-    initGame();
-    game.running = false;
-    loadConfigAndLeaderboard();
-    requestAnimationFrame(loop);
+      if (yOffset > 0 || vy > 0) {
+        yOffset += vy * dt;
+        vy -= 54 * dt;
+        if (yOffset <= 0) { yOffset = 0; vy = 0; }
+      }
+      if (sliding) {
+        slideTimer -= dt;
+        if (slideTimer <= 0) sliding = false;
+      }
+
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnWave();
+        spawnTimer = Math.max(0.55, 1.35 - (speed - 20) * 0.025);
+      }
+
+      directorTimer -= dt;
+      if (directorTimer <= 0) {
+        directorTimer = 24;
+        triggerDirector();
+      }
+
+      for (const obj of objects) {
+        obj.z -= speed * dt;
+        if (obj.hit) continue;
+        if (obj.z < 9 && obj.z > 1.5 && Math.abs(obj.lane - playerX) < 0.42) {
+          if (obj.type === "orb") {
+            obj.hit = true;
+            orbs += 1;
+            score += 50;
+            beep(880, 0.06, "sine", 0.06);
+          } else if (obj.type === "barrier") {
+            if (yOffset < 1.35) { crash(); return; }
+          } else if (obj.type === "gate") {
+            if (!sliding) { crash(); return; }
+          } else if (obj.type === "train") {
+            crash(); return;
+          }
+        }
+      }
+      objects = objects.filter(o => o.z > -5 && !(o.type === "orb" && o.hit));
+
+      document.getElementById("hud-score").textContent = Math.floor(score);
+      document.getElementById("hud-orbs").textContent = orbs;
+    }
+
+    function draw() {
+      const b = BIOMES[biomeIdx];
+      ctx.save();
+      if (shake > 0) {
+        ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        shake *= 0.85;
+      }
+
+      const sky = ctx.createLinearGradient(0, 0, 0, H * 0.35);
+      sky.addColorStop(0, b.skyTop);
+      sky.addColorStop(1, b.skyBot);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = b.ground;
+      ctx.fillRect(0, H * 0.30, W, H * 0.70);
+
+      const topL = project(-0.5, 98);
+      const topR = project(2.5, 98);
+      const botL = project(-0.5, 0);
+      const botR = project(2.5, 0);
+
+      ctx.fillStyle = b.lane;
+      ctx.beginPath();
+      ctx.moveTo(topL.x, topL.y);
+      ctx.lineTo(topR.x, topR.y);
+      ctx.lineTo(botR.x, botR.y);
+      ctx.lineTo(botL.x, botL.y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = b.accent + "88";
+      ctx.lineWidth = 2;
+      for (const div of [0.5, 1.5]) {
+        const p1 = project(div, 98);
+        const p2 = project(div, 0);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#ffffff22";
+      for (let z = 100 - roadOffset; z > 0; z -= 10) {
+        const l = project(-0.45, z);
+        const r = project(2.45, z);
+        ctx.lineWidth = Math.max(1, l.scale * 3);
+        ctx.beginPath();
+        ctx.moveTo(l.x, l.y);
+        ctx.lineTo(r.x, r.y);
+        ctx.stroke();
+      }
+
+      const sorted = [...objects].sort((a, c) => c.z - a.z);
+      for (const o of sorted) {
+        const p = project(o.lane, o.z);
+        const s = p.scale;
+        if (o.type === "orb") {
+          const r = Math.max(4, 22 * s);
+          ctx.fillStyle = "#22d3ee";
+          ctx.beginPath();
+          ctx.arc(p.x, p.y - 36 * s, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ecfeff";
+          ctx.beginPath();
+          ctx.arc(p.x - r * 0.25, p.y - 36 * s - r * 0.25, r * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (o.type === "barrier") {
+          const w = 130 * s, h = 42 * s;
+          ctx.fillStyle = "#f43f5e";
+          ctx.fillRect(p.x - w / 2, p.y - h, w, h);
+          ctx.fillStyle = "#fde047";
+          ctx.fillRect(p.x - w / 2, p.y - h + h * 0.25, w, h * 0.22);
+        } else if (o.type === "gate") {
+          const w = 140 * s, legH = 120 * s, barH = 44 * s;
+          ctx.fillStyle = "#64748b";
+          ctx.fillRect(p.x - w / 2, p.y - legH, 14 * s, legH);
+          ctx.fillRect(p.x + w / 2 - 14 * s, p.y - legH, 14 * s, legH);
+          ctx.fillStyle = "#fb923c";
+          ctx.fillRect(p.x - w / 2, p.y - legH, w, barH);
+        } else if (o.type === "train") {
+          const w = 138 * s, h = 155 * s;
+          ctx.fillStyle = "#334155";
+          ctx.fillRect(p.x - w / 2, p.y - h, w, h);
+          ctx.fillStyle = "#f59e0b";
+          ctx.fillRect(p.x - w / 2, p.y - h * 0.72, w, h * 0.16);
+          ctx.fillStyle = "#fef08a";
+          ctx.fillRect(p.x - w * 0.32, p.y - h * 0.88, w * 0.64, h * 0.12);
+        }
+      }
+
+      const pp = project(playerX, 5);
+      const jumpPx = yOffset * 28;
+      const bodyH = sliding ? 38 : 88;
+      const bodyW = sliding ? 58 : 42;
+
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      ctx.beginPath();
+      ctx.ellipse(pp.x, pp.y, 26, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillRect(pp.x - bodyW / 2, pp.y - bodyH - jumpPx, bodyW, bodyH);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(pp.x - bodyW * 0.32, pp.y - bodyH - jumpPx + 10, bodyW * 0.64, 14);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(pp.x - bodyW * 0.25, pp.y - bodyH - jumpPx + 13, bodyW * 0.5, 6);
+
+      ctx.restore();
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      draw();
+      if (running) requestAnimationFrame(loop);
+    }
+
+    draw();
   </script>
 </body>
 </html>
