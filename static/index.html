@@ -3,712 +3,1203 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>AETHER RUN - AI Endless Runner</title>
+  <title>AETHER SURFERS 3D - AI Endless Runner</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.183.2/build/three.module.min.js"
+      }
+    }
+  </script>
   <style>
-    body { margin: 0; overflow: hidden; touch-action: none; background: #020617; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; touch-action: none; background: #0b192c; }
     canvas { display: block; width: 100vw; height: 100vh; }
+    .hud-glass { background: rgba(9, 15, 29, 0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    @keyframes slideDown { from { transform: translateY(-16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .toast-in { animation: slideDown 0.25s ease-out; }
+    @keyframes pulseBorder { 0%,100% { box-shadow: 0 0 0 0 rgba(250,204,21,0.5); } 50% { box-shadow: 0 0 18px 2px rgba(250,204,21,0.65); } }
+    .board-active { animation: pulseBorder 1.1s infinite; }
   </style>
 </head>
 <body class="text-slate-100 font-sans select-none">
 
-  <canvas id="gameCanvas"></canvas>
-
-  <div id="hud" class="hidden fixed inset-x-0 top-0 p-4 flex items-start justify-between pointer-events-none z-10">
-    <div class="flex items-center gap-3 bg-slate-950/75 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-slate-700/70 shadow-xl">
-      <div>
-        <div class="text-[10px] uppercase tracking-widest text-slate-400">Score</div>
-        <div id="hud-score" class="text-2xl font-extrabold text-amber-400 tabular-nums">0</div>
-      </div>
-      <div class="h-8 w-px bg-slate-700/80"></div>
-      <div>
-        <div class="text-[10px] uppercase tracking-widest text-slate-400">Orbs</div>
-        <div id="hud-orbs" class="text-xl font-bold text-cyan-300 tabular-nums">0</div>
-      </div>
-      <div class="h-8 w-px bg-slate-700/80"></div>
-      <div>
-        <div class="text-[10px] uppercase tracking-widest text-slate-400">Biome</div>
-        <div id="hud-biome" class="text-sm font-semibold text-emerald-300">Verdant Glade</div>
-      </div>
-    </div>
-
-    <div class="flex flex-col items-end gap-2 max-w-xs">
-      <button onclick="triggerDirector()" class="pointer-events-auto text-xs px-3.5 py-2 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-300/40 font-semibold shadow-lg transition">
-        AI Event Director
-      </button>
-      <div id="director-banner" class="hidden bg-slate-950/85 backdrop-blur-md border border-amber-400/50 rounded-xl px-3.5 py-2 text-right shadow-xl">
-        <div class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">AI Director Dispatch</div>
-        <div id="director-text" class="text-xs text-slate-100 mt-0.5"></div>
-      </div>
+  <div id="webgl-fallback" class="hidden fixed inset-0 flex items-center justify-center bg-slate-950 text-center p-6 z-50">
+    <div class="max-w-sm space-y-2">
+      <h1 class="text-2xl font-bold text-amber-400">WebGL Required</h1>
+      <p class="text-sm text-slate-300">Enable hardware acceleration or try a modern Chrome/Edge browser to play Aether Surfers 3D.</p>
     </div>
   </div>
 
-  <div id="start-overlay" class="fixed inset-0 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm z-20 p-4">
-    <div class="bg-slate-900/95 border border-slate-700 rounded-2xl p-6 max-w-md w-full text-center shadow-2xl space-y-5">
+  <!-- HUD -->
+  <div id="hud" class="hidden fixed inset-x-0 top-0 p-3 sm:p-4 flex items-start justify-between pointer-events-none z-10 gap-2">
+    <div class="space-y-2">
+      <div class="hud-glass flex items-center gap-3 px-3.5 py-2 rounded-2xl border border-white/15 shadow-2xl">
+        <div>
+          <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Score</div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="hud-score" class="text-2xl font-black text-amber-400 tabular-nums leading-none">0</span>
+            <span id="hud-mult" class="text-[11px] font-black text-emerald-300 bg-emerald-500/20 px-1.5 py-0.5 rounded">x1</span>
+          </div>
+        </div>
+        <div class="h-8 w-px bg-white/15"></div>
+        <div>
+          <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Orbs</div>
+          <div id="hud-orbs" class="text-xl font-black text-cyan-300 tabular-nums leading-none">0</div>
+        </div>
+        <div class="hidden sm:block h-8 w-px bg-white/15"></div>
+        <div class="hidden sm:block">
+          <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Zone</div>
+          <div id="hud-biome" class="text-xs font-bold text-sky-200 leading-none mt-0.5">Metro Daylight</div>
+        </div>
+      </div>
+
+      <div id="powerup-hud" class="flex flex-col gap-1.5 w-48"></div>
+    </div>
+
+    <div class="flex flex-col items-end gap-2 max-w-[260px]">
+      <div class="flex items-center gap-1.5 pointer-events-auto">
+        <button id="btn-board" title="Hoverboard (Shift / E / Double-Tap)"
+          class="hud-glass px-2.5 py-2 rounded-xl border border-cyan-400/40 hover:border-cyan-300 text-xs font-bold text-cyan-200 flex items-center gap-1.5 shadow-lg transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="10" width="20" height="5" rx="2.5"/><path d="M6 15l-2 3M18 15l2 3"/></svg>
+          <span id="hud-boards">3</span>
+        </button>
+        <button id="btn-director" title="Trigger AI Event Director (G)"
+          class="px-3 py-2 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-300/40 text-xs font-bold shadow-lg transition">
+          AI Twist
+        </button>
+        <button id="btn-mute" title="Mute Audio (M)"
+          class="hud-glass p-2 rounded-xl border border-white/15 hover:border-white/30 text-slate-200 shadow-lg transition">
+          <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a9 9 0 010 14"/></svg>
+          <svg id="icon-sound-off" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>
+        </button>
+        <button id="btn-pause" title="Pause (P / Esc)"
+          class="hud-glass p-2 rounded-xl border border-white/15 hover:border-white/30 text-slate-200 shadow-lg transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        </button>
+      </div>
+
+      <div id="director-banner" class="hidden toast-in hud-glass border border-amber-400/60 rounded-xl px-3.5 py-2 text-right shadow-2xl">
+        <div class="text-[9px] uppercase tracking-widest text-amber-400 font-black">AI Event Director</div>
+        <div id="director-text" class="text-xs text-slate-100 font-medium mt-0.5 leading-snug"></div>
+        <div id="director-effect" class="text-[10px] text-emerald-300 font-bold mt-0.5"></div>
+      </div>
+
+      <div id="callout-toast" class="hidden toast-in px-3 py-1 rounded-full bg-amber-500/90 text-slate-950 text-[11px] font-black tracking-wide shadow-lg"></div>
+    </div>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="start-overlay" class="fixed inset-0 flex flex-col items-center justify-end sm:justify-center bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-slate-950/40 z-20 p-4 pb-8">
+    <div class="hud-glass border border-white/20 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
       <div>
-        <h1 class="text-4xl font-black tracking-wider text-amber-400">AETHER RUN</h1>
-        <p class="text-xs text-slate-400 mt-1">3-Lane Endless Runner - Live Gemini Event Director</p>
+        <div class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[10px] font-black uppercase tracking-widest mb-2">Three.js WebGL + Gemini Director</div>
+        <h1 class="text-4xl font-black tracking-tight text-white">AETHER <span class="text-amber-400">SURFERS</span></h1>
+        <p class="text-xs text-slate-300 mt-1">3D curved-world endless runner with ramps, train roofs, power-ups &amp; live AI twists</p>
       </div>
-      <div class="text-left bg-slate-950/75 rounded-xl p-3.5 border border-slate-800 text-xs text-slate-300 space-y-1.5">
-        <div><span class="text-amber-400 font-semibold">Left/Right or A/D</span> (or Swipe): Switch Lane</div>
-        <div><span class="text-amber-400 font-semibold">Up/W/Space</span> (or Swipe Up): Jump over barriers</div>
-        <div><span class="text-amber-400 font-semibold">Down/S</span> (or Swipe Down): Slide under gates</div>
+
+      <div class="grid grid-cols-2 gap-2 text-left bg-slate-950/65 rounded-2xl p-3 border border-white/10 text-[11px] text-slate-200">
+        <div><span class="text-amber-400 font-bold">A/D or Left/Right:</span> Lanes</div>
+        <div><span class="text-amber-400 font-bold">W/Up/Space:</span> Jump</div>
+        <div><span class="text-amber-400 font-bold">S/Down:</span> Roll / Fast Drop</div>
+        <div><span class="text-cyan-300 font-bold">Shift / E / 2x Tap:</span> Board</div>
       </div>
-      <input id="player-name" type="text" maxlength="20" placeholder="Enter your runner name"
-        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-amber-400" />
-      <button onclick="startGame()"
-        class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-lg tracking-wide transition shadow-lg">
-        START RUN
+
+      <div class="flex items-center justify-between text-xs px-2 text-slate-300">
+        <span>Best: <strong id="start-best" class="text-amber-300">0</strong></span>
+        <span>Bank: <strong id="start-bank" class="text-cyan-300">0</strong> orbs</span>
+      </div>
+
+      <input id="player-name" type="text" maxlength="20" placeholder="Runner name"
+        class="w-full px-4 py-2.5 rounded-xl bg-slate-950/90 border border-white/20 text-sm text-white focus:outline-none focus:border-amber-400" />
+      <button id="btn-start"
+        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:brightness-110 text-slate-950 font-black text-lg tracking-wider shadow-xl transition active:scale-[0.98]">
+        PLAY NOW
       </button>
     </div>
   </div>
 
-  <div id="gameover-overlay" class="hidden fixed inset-0 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm z-20 p-4">
-    <div class="bg-slate-900/95 border border-rose-500/50 rounded-2xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
-      <h2 class="text-3xl font-black text-rose-400">CRASHED!</h2>
-      <div class="grid grid-cols-2 gap-3 bg-slate-950/75 rounded-xl p-4 border border-slate-800">
+  <!-- Pause Screen -->
+  <div id="pause-overlay" class="hidden fixed inset-0 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm z-30 p-4">
+    <div class="hud-glass border border-white/20 rounded-3xl p-6 max-w-xs w-full text-center space-y-4 shadow-2xl">
+      <h2 class="text-3xl font-black text-amber-400 tracking-wider">PAUSED</h2>
+      <button id="btn-resume" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base transition">RESUME</button>
+      <button id="btn-restart-pause" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition">RESTART</button>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="gameover-overlay" class="hidden fixed inset-0 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm z-30 p-4">
+    <div class="hud-glass border border-rose-400/50 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+      <div>
+        <div class="text-[10px] uppercase tracking-widest text-rose-300 font-bold">Caught on the Tracks</div>
+        <h2 class="text-3xl font-black text-white mt-0.5">RUN OVER</h2>
+      </div>
+      <div class="grid grid-cols-3 gap-2 bg-slate-950/75 rounded-2xl p-3.5 border border-white/10">
         <div>
-          <div class="text-[10px] uppercase text-slate-400">Final Score</div>
-          <div id="final-score" class="text-2xl font-extrabold text-amber-400">0</div>
+          <div class="text-[9px] uppercase text-slate-400 font-bold">Score</div>
+          <div id="final-score" class="text-xl font-black text-amber-400 tabular-nums">0</div>
         </div>
         <div>
-          <div class="text-[10px] uppercase text-slate-400">Orbs Collected</div>
-          <div id="final-orbs" class="text-2xl font-extrabold text-cyan-300">0</div>
+          <div class="text-[9px] uppercase text-slate-400 font-bold">Orbs</div>
+          <div id="final-orbs" class="text-xl font-black text-cyan-300 tabular-nums">0</div>
+        </div>
+        <div>
+          <div class="text-[9px] uppercase text-slate-400 font-bold">Distance</div>
+          <div id="final-dist" class="text-xl font-black text-emerald-300 tabular-nums">0m</div>
         </div>
       </div>
-      <div id="leaderboard-box" class="text-left bg-slate-950/70 rounded-xl p-3 border border-slate-800 max-h-40 overflow-y-auto text-xs space-y-1">
-        <div class="text-slate-400">Loading leaderboard...</div>
+      <div id="leaderboard-box" class="text-left bg-slate-950/75 rounded-2xl p-3.5 border border-white/10 max-h-44 overflow-y-auto text-xs space-y-1">
+        <div class="text-slate-400">Saving score...</div>
       </div>
-      <button onclick="startGame()"
-        class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-lg transition">
+      <button id="btn-retry"
+        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 font-black text-lg tracking-wide transition">
         RUN AGAIN
       </button>
     </div>
   </div>
 
-  <script>
-    const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
+  <script type="module">
+    import * as THREE from 'three';
+
+    const LANE_WIDTH = 3.2;
+    const LANE_X = [-LANE_WIDTH, 0, LANE_WIDTH];
+    const TRAIN_HEIGHT = 3.2;
+    const TRAIN_WIDTH = 2.65;
+    const RAMP_LEN = 7.4;
+    const SPAWN_Z = -138;
+    const DESPAWN_Z = 20;
+    const JETPACK_Y = 7.8;
 
     const BIOMES = [
       {
-        name: "Verdant Glade",
-        skyTop: "#042f2e", skyMid: "#0f766e", horizon: "#5eead4",
-        sun: "#fef08a", ground: "#06181a", ballast: "#132a2e", track: "#1e293b",
-        rail: "#94a3b8", accent: "#2dd4bf", city: "#083344", fog: "rgba(94, 234, 212, 0.22)"
+        name: 'Metro Daylight',
+        skyTop: 0x1d7ed8, skyHorizon: 0xdbeafe, fog: 0xbad9f8, fogDensity: 0.0085,
+        sunColor: 0xfffbeb, sunInt: 2.3, hemiSky: 0xdff2ff, hemiGround: 0x4b5563, hemiInt: 1.15,
+        ground: 0x475569, accent: 0x0ea5e9, curveX: 0.00025,
+        buildingPal: ['#d97757', '#e5e7eb', '#cbd5e1', '#b45309', '#64748b', '#93c5fd']
       },
       {
-        name: "Obsidian Ridge",
-        skyTop: "#090d1f", skyMid: "#312e81", horizon: "#a855f7",
-        sun: "#f0abfc", ground: "#070913", ballast: "#191833", track: "#17192b",
-        rail: "#c4b5fd", accent: "#c084fc", city: "#1e1b4b", fog: "rgba(168, 85, 247, 0.22)"
+        name: 'Golden Sunset',
+        skyTop: 0x4c1d95, skyHorizon: 0xfb923c, fog: 0xea9d6a, fogDensity: 0.0095,
+        sunColor: 0xfde68a, sunInt: 2.1, hemiSky: 0xfed7aa, hemiGround: 0x3b1d2a, hemiInt: 1.0,
+        ground: 0x3b2f35, accent: 0xf59e0b, curveX: -0.00038,
+        buildingPal: ['#7c2d12', '#9a3412', '#4c1d95', '#334155', '#b45309', '#6b21a8']
       },
       {
-        name: "Aether Rift",
-        skyTop: "#1c0a09", skyMid: "#7c2d12", horizon: "#fb923c",
-        sun: "#fde047", ground: "#120907", ballast: "#2c1610", track: "#241714",
-        rail: "#fdba74", accent: "#f59e0b", city: "#431407", fog: "rgba(251, 146, 60, 0.24)"
+        name: 'Neon Rift',
+        skyTop: 0x060b24, skyHorizon: 0x3b1d72, fog: 0x1a1545, fogDensity: 0.011,
+        sunColor: 0xc4b5fd, sunInt: 1.5, hemiSky: 0x818cf8, hemiGround: 0x0f172a, hemiInt: 0.95,
+        ground: 0x16192c, accent: 0x22d3ee, curveX: 0.00042,
+        buildingPal: ['#1e1b4b', '#0f172a', '#1e293b', '#312e81', '#0c4a6e', '#3b0764']
       }
     ];
 
-    let W = window.innerWidth, H = window.innerHeight, DPR = Math.min(window.devicePixelRatio || 1, 2);
-    function resize() {
-      W = window.innerWidth;
-      H = window.innerHeight;
-      DPR = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(W * DPR);
-      canvas.height = Math.floor(H * DPR);
-      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    let bestScore = Number(localStorage.getItem('aether_best') || 0);
+    let orbBank = Number(localStorage.getItem('aether_bank') || 0);
+    let hoverboards = Number(localStorage.getItem('aether_boards') || 3);
+    if (hoverboards < 1) hoverboards = 3;
+    document.getElementById('start-best').textContent = bestScore;
+    document.getElementById('start-bank').textContent = orbBank;
+    document.getElementById('hud-boards').textContent = hoverboards;
+    const savedName = localStorage.getItem('aether_name') || '';
+    if (savedName) document.getElementById('player-name').value = savedName;
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    } catch (err) {
+      document.getElementById('webgl-fallback').classList.remove('hidden');
+      throw err;
     }
-    window.addEventListener("resize", resize);
-    resize();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    document.body.appendChild(renderer.domElement);
 
-    // Deterministic skyline buildings for parallax
-    const skyline = Array.from({ length: 28 }, (_, i) => ({
-      x: i / 28,
-      w: 0.032 + ((i * 17) % 10) * 0.004,
-      h: 0.08 + ((i * 29) % 12) * 0.014,
-      lit: i % 3 === 0
-    }));
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(BIOMES[0].fog, BIOMES[0].fogDensity);
 
-    let running = false;
-    let playerName = "Runner";
-    let lane = 1, playerX = 1, prevPlayerX = 1;
-    let yOffset = 0, vy = 0;
-    let sliding = false, slideTimer = 0;
-    let speed = 20, score = 0, orbs = 0, biomeIdx = 0;
-    let objects = [], particles = [], speedLines = [];
-    let spawnTimer = 0, directorTimer = 18, roadOffset = 0, runCycle = 0, lastTime = 0, shake = 0;
-    let trail = [];
+    const camera = new THREE.PerspectiveCamera(window.innerWidth < window.innerHeight ? 72 : 58, window.innerWidth / window.innerHeight, 0.2, 220);
+    camera.position.set(0, 5.8, 10.6);
 
-    for (let i = 0; i < 26; i++) {
-      speedLines.push({
-        angle: (i / 26) * Math.PI * 2,
-        dist: 0.28 + Math.random() * 0.45,
-        len: 0.08 + Math.random() * 0.14,
-        spd: 0.6 + Math.random() * 0.9
-      });
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 4; skyCanvas.height = 256;
+    const skyCtx = skyCanvas.getContext('2d');
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    skyTex.colorSpace = THREE.SRGBColorSpace;
+    function updateSkyTexture(topHex, horizHex) {
+      const top = '#' + topHex.toString(16).padStart(6, '0');
+      const hor = '#' + horizHex.toString(16).padStart(6, '0');
+      const grad = skyCtx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, top); grad.addColorStop(0.55, hor); grad.addColorStop(1, top);
+      skyCtx.fillStyle = grad; skyCtx.fillRect(0, 0, 4, 256);
+      skyTex.needsUpdate = true; scene.background = skyTex;
+    }
+    updateSkyTexture(BIOMES[0].skyTop, BIOMES[0].skyHorizon);
+
+    const hemiLight = new THREE.HemisphereLight(BIOMES[0].hemiSky, BIOMES[0].hemiGround, BIOMES[0].hemiInt);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(BIOMES[0].sunColor, BIOMES[0].sunInt);
+    sunLight.position.set(16, 28, 12);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.camera.near = 2; sunLight.shadow.camera.far = 90;
+    sunLight.shadow.camera.left = -18; sunLight.shadow.camera.right = 18;
+    sunLight.shadow.camera.top = 24; sunLight.shadow.camera.bottom = -28;
+    scene.add(sunLight);
+
+    const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(10, 20, 20), new THREE.MeshBasicMaterial({ color: 0xfff3c4, fog: false }));
+    sunDisc.position.set(12, 34, -170);
+    scene.add(sunDisc);
+
+    const curveUniforms = { y: { value: 0.00105 }, x: { value: BIOMES[0].curveX } };
+    function applyCurvedWorld(mat) {
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uCurveY = curveUniforms.y;
+        shader.uniforms.uCurveX = curveUniforms.x;
+        shader.vertexShader = 'uniform float uCurveY;\nuniform float uCurveX;\n' + shader.vertexShader;
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <project_vertex>',
+          `vec4 mvPosition = vec4( transformed, 1.0 );
+          #ifdef USE_INSTANCING
+            mvPosition = instanceMatrix * mvPosition;
+          #endif
+          vec4 cwWorld = modelMatrix * mvPosition;
+          float cwDz = min(0.0, cwWorld.z - 4.0);
+          cwWorld.y -= cwDz * cwDz * uCurveY;
+          cwWorld.x += cwDz * cwDz * uCurveX;
+          mvPosition = viewMatrix * cwWorld;
+          gl_Position = projectionMatrix * mvPosition;`
+        );
+      };
+      mat.customProgramCacheKey = () => 'curved-world-v1';
+      return mat;
+    }
+    const stdMat = (opts) => applyCurvedWorld(new THREE.MeshStandardMaterial(opts));
+    const basicMat = (opts) => applyCurvedWorld(new THREE.MeshBasicMaterial(opts));
+
+    function makeTrackTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 6500; i++) {
+        const v = 42 + Math.floor(Math.random() * 55);
+        ctx.fillStyle = `rgb(${v},${v+3},${v+9})`;
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+      }
+      for (const cx of [85, 256, 427]) {
+        for (let y = 0; y < 512; y += 42) {
+          ctx.fillStyle = '#3f2e21'; ctx.fillRect(cx - 56, y, 112, 14);
+          ctx.fillStyle = '#5c4330'; ctx.fillRect(cx - 56, y + 2, 112, 4);
+        }
+        for (const ox of [-36, 36]) {
+          ctx.fillStyle = '#94a3b8'; ctx.fillRect(cx + ox - 5, 0, 10, 512);
+          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(cx + ox - 2, 0, 4, 512);
+        }
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(168, 0, 6, 512); ctx.fillRect(338, 0, 6, 512);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 16); tex.anisotropy = 4; tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
     }
 
-    function project(lanePos, z) {
-      const horizonY = H * 0.34;
-      const maxZ = 105;
-      const t = Math.max(0.015, 1 - z / maxZ);
-      const persp = Math.pow(t, 1.9);
-      const roadHalfBottom = Math.min(W * 0.46, 370);
-      const roadHalf = roadHalfBottom * persp;
-      const centerX = W * 0.5;
-      const y = horizonY + (H * 0.92 - horizonY) * persp;
-      const x = centerX + (lanePos - 1) * (roadHalf * 0.66);
-      return { x, y, scale: persp, roadHalf, fog: Math.min(1, z / maxZ) };
+    function makeTrainSideTex(base, stripe, spray) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 256);
+      for (let y = 162; y < 256; y += 12) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(0, y, 512, 5); }
+      ctx.fillStyle = stripe; ctx.fillRect(0, 130, 512, 26);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 156, 512, 6);
+      ctx.fillStyle = spray; ctx.globalAlpha = 0.85;
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath(); ctx.ellipse(90 + i * 72, 198 + Math.sin(i * 1.9) * 16, 44, 24, (i - 2) * 0.25, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      for (let x = 22; x < 490; x += 82) {
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(x, 38, 60, 74);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(x + 6, 44, 48, 52);
+      }
+      ctx.strokeStyle = 'rgba(15,23,42,0.7)'; ctx.lineWidth = 5;
+      ctx.strokeRect(204, 30, 96, 224);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     }
 
-    let audioCtx;
-    function beep(freq, dur = 0.08, type = "sine", vol = 0.07) {
+    function makeTrainFrontTex(base, stripe, isMoving) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = base; ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 256, 26);
+      ctx.fillStyle = '#020617'; ctx.fillRect(44, 32, 168, 28);
+      ctx.fillStyle = isMoving ? '#fb7185' : '#fde047';
+      ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(isMoving ? 'EXPRESS!' : 'AETHER LINE', 128, 52);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(26, 70, 204, 82);
+      ctx.fillStyle = '#1e3a5f'; ctx.fillRect(36, 78, 184, 64);
+      ctx.fillStyle = stripe; ctx.fillRect(0, 162, 256, 24);
+      ctx.fillStyle = isMoving ? '#fef08a' : '#e2e8f0';
+      ctx.beginPath(); ctx.arc(54, 210, 18, 0, Math.PI * 2); ctx.arc(202, 210, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.fillRect(0, 232, 256, 24);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+
+    function makeHazardTex(c1, c2) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = c1; ctx.fillRect(0, 0, 256, 64);
+      ctx.fillStyle = c2;
+      for (let x = -64; x < 320; x += 44) {
+        ctx.beginPath(); ctx.moveTo(x, 64); ctx.lineTo(x+22, 64); ctx.lineTo(x+52, 0); ctx.lineTo(x+30, 0); ctx.fill();
+      }
+      const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+
+    function makeRampTex() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, 256, 512);
+      ctx.fillStyle = '#f59e0b';
+      for (let y = 30; y < 500; y += 84) {
+        ctx.beginPath();
+        ctx.moveTo(32, y+52); ctx.lineTo(128, y); ctx.lineTo(224, y+52);
+        ctx.lineTo(224, y+26); ctx.lineTo(128, y-26); ctx.lineTo(32, y+26);
+        ctx.closePath(); ctx.fill();
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+
+    function makeBuildingTex(baseColor) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseColor; ctx.fillRect(0, 0, 256, 512);
+      for (let y = 26; y < 480; y += 44) {
+        for (let x = 20; x < 236; x += 48) {
+          const lit = Math.random() > 0.35;
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(x, y, 30, 26);
+          ctx.fillStyle = lit ? (Math.random() > 0.4 ? '#fef08a' : '#7dd3fc') : '#1e293b';
+          ctx.fillRect(x + 3, y + 3, 24, 20);
+        }
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+
+    const trackTex = makeTrackTexture();
+    const barrierHazardTex = makeHazardTex('#e11d48', '#ffffff');
+    const gateHazardTex = makeHazardTex('#f59e0b', '#0f172a');
+    const rampTex = makeRampTex();
+    const trainThemes = [
+      { side: makeTrainSideTex('#0284c7', '#facc15', '#ec4899'), front: makeTrainFrontTex('#0284c7', '#facc15', false) },
+      { side: makeTrainSideTex('#15803d', '#fde047', '#38bdf8'), front: makeTrainFrontTex('#15803d', '#fde047', false) },
+      { side: makeTrainSideTex('#b91c1c', '#fbbf24', '#a855f7'), front: makeTrainFrontTex('#b91c1c', '#fbbf24', false) }
+    ];
+    const movingTrainTheme = {
+      side: makeTrainSideTex('#f59e0b', '#0f172a', '#ef4444'),
+      front: makeTrainFrontTex('#dc2626', '#fef08a', true)
+    };
+
+    const trackGeo = new THREE.PlaneGeometry(11.4, 190, 10, 48);
+    trackGeo.rotateX(-Math.PI / 2);
+    const trackMesh = new THREE.Mesh(trackGeo, stdMat({ map: trackTex, roughness: 0.9, metalness: 0.1 }));
+    trackMesh.position.set(0, 0, -76); trackMesh.receiveShadow = true; trackMesh.frustumCulled = false;
+    scene.add(trackMesh);
+
+    const groundMat = stdMat({ color: BIOMES[0].ground, roughness: 0.95 });
+    const sideGroundGeo = new THREE.PlaneGeometry(90, 190, 16, 40);
+    sideGroundGeo.rotateX(-Math.PI / 2);
+    for (const s of [-1, 1]) {
+      const m = new THREE.Mesh(sideGroundGeo, groundMat);
+      m.position.set(s * 50.7, -0.05, -76); m.receiveShadow = true; m.frustumCulled = false;
+      scene.add(m);
+    }
+
+    const curbGeo = new THREE.BoxGeometry(0.9, 0.55, 190, 1, 1, 48);
+    const curbMat = stdMat({ color: 0x94a3b8, roughness: 0.7 });
+    for (const s of [-1, 1]) {
+      const curb = new THREE.Mesh(curbGeo, curbMat);
+      curb.position.set(s * 5.85, 0.25, -76); curb.receiveShadow = true; curb.frustumCulled = false;
+      scene.add(curb);
+    }
+
+    const sceneryItems = [];
+    const bldgMats = BIOMES[0].buildingPal.map(col => stdMat({ map: makeBuildingTex(col), roughness: 0.85 }));
+    const poleMat = stdMat({ color: 0x475569, metalness: 0.65, roughness: 0.35 });
+    const archGeoH = new THREE.BoxGeometry(12.8, 0.32, 0.35);
+    const archGeoP = new THREE.BoxGeometry(0.32, 7.6, 0.32);
+
+    for (let i = 0; i < 14; i++) {
+      const g = new THREE.Group();
+      for (const s of [-1, 1]) {
+        const bw = 6 + (i * 3) % 4;
+        const bh = 10 + ((i * 7 + (s > 0 ? 5 : 2)) % 14);
+        const bldg = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 8.5), bldgMats[(i + (s > 0 ? 2 : 0)) % bldgMats.length]);
+        bldg.position.set(s * (10.5 + bw * 0.5), bh * 0.5 - 0.1, 0);
+        bldg.receiveShadow = true; bldg.frustumCulled = false;
+        g.add(bldg);
+      }
+      if (i % 2 === 0) {
+        const pL = new THREE.Mesh(archGeoP, poleMat); pL.position.set(-6.1, 3.8, 0); pL.frustumCulled = false;
+        const pR = new THREE.Mesh(archGeoP, poleMat); pR.position.set(6.1, 3.8, 0); pR.frustumCulled = false;
+        const beam = new THREE.Mesh(archGeoH, poleMat); beam.position.set(0, 7.5, 0); beam.frustumCulled = false;
+        const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.18), basicMat({ color: 0xfef08a }));
+        glowStrip.position.set(0, 7.28, 0.15); glowStrip.frustumCulled = false;
+        g.add(pL, pR, beam, glowStrip);
+      }
+      g.position.z = -i * 12.5 + 10;
+      scene.add(g); sceneryItems.push(g);
+    }
+
+    function createRunner() {
+      const root = new THREE.Group();
+      const body = new THREE.Group();
+      root.add(body);
+
+      const jacketMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 });
+      const denimMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.7 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xfdba74, roughness: 0.6 });
+      const visorMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.6 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+      const packMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.35 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.86, 0.42), jacketMat);
+      torso.position.y = 1.16; torso.castShadow = true; body.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 14), skinMat);
+      head.position.set(0, 1.82, 0); head.castShadow = true; body.add(head);
+
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      cap.position.set(0, 1.86, 0);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.11, 0.12), visorMat);
+      visor.position.set(0, 1.82, -0.24);
+      body.add(cap, visor);
+
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.62, 0.24), packMat);
+      pack.position.set(0, 1.2, 0.28); body.add(pack);
+
+      const flameMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 });
+      const flameL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.85, 8), flameMat);
+      flameL.rotation.x = Math.PI; flameL.position.set(-0.15, 0.58, 0.3); flameL.visible = false;
+      const flameR = flameL.clone(); flameR.position.x = 0.15;
+      body.add(flameL, flameR);
+
+      const mkLimb = (w, h, d, mat, yShift) => {
+        const p = new THREE.Group();
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.y = yShift; m.castShadow = true; p.add(m);
+        return { p, m };
+      };
+      const lArm = mkLimb(0.2, 0.62, 0.2, jacketMat, -0.24); lArm.p.position.set(-0.48, 1.48, 0);
+      const rArm = mkLimb(0.2, 0.62, 0.2, jacketMat, -0.24); rArm.p.position.set(0.48, 1.48, 0);
+      const lLeg = mkLimb(0.24, 0.62, 0.24, denimMat, -0.3); lLeg.p.position.set(-0.18, 0.74, 0);
+      const rLeg = mkLimb(0.24, 0.62, 0.24, denimMat, -0.3); rLeg.p.position.set(0.18, 0.74, 0);
+
+      const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.16, 0.42), shoeMat);
+      lShoe.position.set(0, -0.62, -0.07); lLeg.p.add(lShoe);
+      const rShoe = lShoe.clone(); rLeg.p.add(rShoe);
+      body.add(lArm.p, rArm.p, lLeg.p, rLeg.p);
+
+      const board = new THREE.Group();
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.11, 1.95), new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.75, metalness: 0.5 }));
+      const glow = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 1.5), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      glow.position.y = -0.05; board.add(deck, glow); board.position.y = 0.14; board.visible = false;
+      root.add(board);
+
+      const shadowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.68, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.36, depthWrite: false }));
+      shadowDisc.rotation.x = -Math.PI / 2; shadowDisc.position.y = 0.04;
+      scene.add(shadowDisc);
+      scene.add(root);
+
+      return { root, body, lArm: lArm.p, rArm: rArm.p, lLeg: lLeg.p, rLeg: rLeg.p, shoeMat, board, flameL, flameR, shadowDisc };
+    }
+    const runner = createRunner();
+
+    const chaser = new THREE.Group();
+    const droneBody = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.25 }));
+    const droneEye = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+    droneEye.position.set(0, 0, -0.42);
+    const droneRing = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: 0xfb7185 }));
+    droneRing.rotation.x = Math.PI / 2;
+    chaser.add(droneBody, droneEye, droneRing);
+    chaser.position.set(0, 1.8, 3.8);
+    scene.add(chaser);
+
+    const shockwaveMesh = new THREE.Mesh(
+      new THREE.RingGeometry(0.6, 1.05, 32),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+    );
+    shockwaveMesh.rotation.x = -Math.PI / 2;
+    scene.add(shockwaveMesh);
+
+    const coinGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.14, 14);
+    coinGeo.rotateX(Math.PI / 2);
+    const coinMat = stdMat({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.85, roughness: 0.2 });
+
+    const rampShape = new THREE.Shape();
+    rampShape.moveTo(0, 0); rampShape.lineTo(RAMP_LEN, 0); rampShape.lineTo(RAMP_LEN, TRAIN_HEIGHT); rampShape.closePath();
+    const rampGeo = new THREE.ExtrudeGeometry(rampShape, { depth: TRAIN_WIDTH, bevelEnabled: false });
+    rampGeo.translate(-RAMP_LEN / 2, 0, -TRAIN_WIDTH / 2); rampGeo.rotateY(Math.PI / 2);
+    const rampDeckMat = stdMat({ map: rampTex, roughness: 0.6 });
+    const rampSideMat = stdMat({ color: 0x475569, roughness: 0.8 });
+
+    const barrierMat = stdMat({ map: barrierHazardTex, roughness: 0.5 });
+    const gateBarMat = stdMat({ map: gateHazardTex, roughness: 0.5 });
+    const postMat = stdMat({ color: 0x64748b, metalness: 0.6, roughness: 0.4 });
+    const roofMat = stdMat({ color: 0x475569, roughness: 0.65, metalness: 0.35 });
+
+    const powerColors = {
+      magnet: { c: 0xef4444, label: 'MAGNET' },
+      jetpack: { c: 0x38bdf8, label: 'JETPACK' },
+      sneakers: { c: 0x84cc16, label: 'SUPER JUMP' },
+      x2: { c: 0xfbbf24, label: '2X SCORE' }
+    };
+
+    function createTrainMesh(len, isMoving) {
+      const th = isMoving ? movingTrainTheme : trainThemes[Math.floor(Math.random() * trainThemes.length)];
+      const mats = [
+        stdMat({ map: th.side, roughness: 0.45 }), stdMat({ map: th.side, roughness: 0.45 }),
+        roofMat, roofMat,
+        stdMat({ map: th.front, roughness: 0.4 }), stdMat({ map: th.front, roughness: 0.4 })
+      ];
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(TRAIN_WIDTH, TRAIN_HEIGHT, len, 1, 1, Math.ceil(len / 5)), mats);
+      mesh.position.y = TRAIN_HEIGHT / 2;
+      mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+      if (isMoving) {
+        const beam = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 4.5), basicMat({ color: 0xfef08a, transparent: true, opacity: 0.25, side: THREE.DoubleSide }));
+        beam.rotation.x = -Math.PI / 2; beam.position.set(0, -TRAIN_HEIGHT / 2 + 0.08, len / 2 + 2.4);
+        mesh.add(beam);
+      }
+      return mesh;
+    }
+
+    function createBarrierMesh() {
+      const g = new THREE.Group();
+      const board = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.9, 0.34), barrierMat);
+      board.position.y = 0.92; board.castShadow = true; board.frustumCulled = false;
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.8, 0.32), postMat);
+      legL.position.set(-1.02, 0.4, 0); legL.castShadow = true; legL.frustumCulled = false;
+      const legR = legL.clone(); legR.position.x = 1.02;
+      g.add(board, legL, legR); return g;
+    }
+
+    function createGateMesh() {
+      const g = new THREE.Group();
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(2.75, 1.15, 0.42), gateBarMat);
+      bar.position.y = 2.02; bar.castShadow = true; bar.frustumCulled = false;
+      const pL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.3, 0.24), postMat);
+      pL.position.set(-1.32, 1.65, 0); pL.castShadow = true; pL.frustumCulled = false;
+      const pR = pL.clone(); pR.position.x = 1.32;
+      g.add(bar, pL, pR); return g;
+    }
+
+    function createRampMesh() {
+      const g = new THREE.Group();
+      const wedge = new THREE.Mesh(rampGeo, [rampSideMat, rampDeckMat]);
+      wedge.castShadow = true; wedge.receiveShadow = true; wedge.frustumCulled = false;
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(TRAIN_WIDTH - 0.1, Math.hypot(RAMP_LEN, TRAIN_HEIGHT)), rampDeckMat);
+      strip.rotation.x = -Math.PI / 2 + Math.atan2(TRAIN_HEIGHT, RAMP_LEN);
+      strip.position.set(0, TRAIN_HEIGHT / 2 + 0.04, 0); strip.frustumCulled = false;
+      g.add(wedge, strip); return g;
+    }
+
+    function createPowerupMesh(kind) {
+      const g = new THREE.Group();
+      const color = powerColors[kind].c;
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), stdMat({ color, emissive: color, emissiveIntensity: 0.7, metalness: 0.4, roughness: 0.2 }));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.06, 8, 22), basicMat({ color: 0xffffff }));
+      core.frustumCulled = false; ring.frustumCulled = false;
+      g.add(core, ring); return g;
+    }
+
+    let audioCtx = null, muted = false, beatTimer = 0, beatStep = 0;
+    function ensureAudio() {
+      if (!audioCtx && !muted) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} }
+      if (audioCtx && audioCtx.state === 'suspended' && !muted) audioCtx.resume().catch(() => {});
+    }
+    function tone(freq, dur = 0.09, type = 'sine', vol = 0.08, endFreq = null) {
+      if (muted || !audioCtx) return;
       try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = type;
-        o.frequency.value = freq;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + dur);
         g.gain.setValueAtTime(vol, audioCtx.currentTime);
         g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-        o.connect(g);
-        g.connect(audioCtx.destination);
-        o.start();
-        o.stop(audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
       } catch (_) {}
     }
+    function playBeat() {
+      const bass = [55, 55, 65.4, 55, 73.4, 55, 65.4, 49];
+      if (beatStep % 2 === 0) tone(bass[(beatStep / 2) % bass.length], 0.14, 'triangle', 0.035);
+      else tone(1800, 0.03, 'square', 0.008);
+      beatStep++;
+    }
 
-    function spawnBurst(x, y, color, count = 12) {
+    let state = 'title';
+    let playerName = 'Runner';
+    let lane = 1, playerX = 0, playerY = 0, playerVy = 0;
+    let rolling = false, rollTimer = 0;
+    let speed = 25, dist = 0, score = 0, orbsRun = 0, coinStreak = 0, coinStreakTimer = 0;
+    let biomeIdx = 0, nextWaveZ = -35, directorTimer = 20, runCycle = 0, timeNow = 0;
+    let stumbleTimer = 0, invulnTimer = 0, shake = 0, shockwaveT = 0;
+    let boardActive = false, boardTimer = 0;
+    let activePowers = { magnet: 0, jetpack: 0, sneakers: 0, x2: 0 };
+    let entities = [], coins = [], powerups = [], fxParticles = [];
+    const fxGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+
+    function spawnBurst3D(x, y, z, color, count = 12) {
+      const m = new THREE.MeshBasicMaterial({ color });
       for (let i = 0; i < count; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const sp = 60 + Math.random() * 210;
-        particles.push({
-          x, y,
-          vx: Math.cos(a) * sp,
-          vy: Math.sin(a) * sp - 40,
-          life: 0.35 + Math.random() * 0.3,
-          maxLife: 0.65,
-          size: 2.5 + Math.random() * 4,
-          color
-        });
+        const p = new THREE.Mesh(fxGeo, m);
+        p.position.set(x, y, z); scene.add(p);
+        fxParticles.push({ mesh: p, vx: (Math.random() - 0.5) * 9, vy: 2 + Math.random() * 6, vz: (Math.random() - 0.5) * 8, life: 0.45 + Math.random() * 0.25 });
       }
     }
 
-    function moveLane(dir) {
-      if (!running) return;
-      const next = Math.max(0, Math.min(2, lane + dir));
-      if (next !== lane) {
-        lane = next;
-        beep(340, 0.06, "triangle", 0.05);
+    function showToast(msg) {
+      const el = document.getElementById('callout-toast');
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    function clearWorld() {
+      entities.forEach(e => scene.remove(e.mesh));
+      coins.forEach(c => scene.remove(c.mesh));
+      powerups.forEach(p => scene.remove(p.mesh));
+      fxParticles.forEach(f => scene.remove(f.mesh));
+      entities = []; coins = []; powerups = []; fxParticles = [];
+    }
+
+    function addCoinLine(laneIdx, startZ, count, spacing, y = 1.05, sky = false) {
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(coinGeo, coinMat);
+        const z = startZ - i * spacing;
+        m.position.set(LANE_X[laneIdx], y, z); m.frustumCulled = false;
+        scene.add(m);
+        coins.push({ mesh: m, lane: laneIdx, x: LANE_X[laneIdx], y, z, hit: false, sky });
       }
     }
 
-    function jump() {
-      if (!running) return;
-      if (yOffset <= 0.01) {
-        vy = 22;
-        sliding = false;
-        slideTimer = 0;
-        const pp = project(playerX, 5);
-        spawnBurst(pp.x, pp.y, "#67e8f9", 8);
-        beep(460, 0.11, "sine", 0.06);
+    function addTrain(laneIdx, centerZ, len, withRamp = false, moving = false) {
+      const mesh = createTrainMesh(len, moving);
+      mesh.position.set(LANE_X[laneIdx], TRAIN_HEIGHT / 2, centerZ);
+      scene.add(mesh);
+      entities.push({ type: moving ? 'moving_train' : 'train', lane: laneIdx, x: LANE_X[laneIdx], z: centerZ, halfLen: len / 2, mesh, nearMissed: false, speedMul: moving ? 0.52 : 0 });
+      if (withRamp && !moving) {
+        const rampZ = centerZ + len / 2 + RAMP_LEN / 2;
+        const rMesh = createRampMesh();
+        rMesh.position.set(LANE_X[laneIdx], 0, rampZ);
+        scene.add(rMesh);
+        entities.push({ type: 'ramp', lane: laneIdx, x: LANE_X[laneIdx], z: rampZ, halfLen: RAMP_LEN / 2, mesh: rMesh });
+        addCoinLine(laneIdx, centerZ + len / 2 - 2, Math.floor(len / 3.2), 3.1, TRAIN_HEIGHT + 1.05);
       }
     }
 
-    function slide() {
-      if (!running) return;
-      if (yOffset > 0.1) vy = -30;
-      sliding = true;
-      slideTimer = 0.58;
-      beep(185, 0.09, "sawtooth", 0.04);
+    function addBarrier(laneIdx, z) {
+      const mesh = createBarrierMesh(); mesh.position.set(LANE_X[laneIdx], 0, z); scene.add(mesh);
+      entities.push({ type: 'barrier', lane: laneIdx, x: LANE_X[laneIdx], z, halfLen: 0.45, mesh, nearMissed: false });
     }
 
-    window.addEventListener("keydown", (e) => {
-      if (["ArrowLeft", "KeyA"].includes(e.code)) moveLane(-1);
-      if (["ArrowRight", "KeyD"].includes(e.code)) moveLane(1);
-      if (["ArrowUp", "KeyW", "Space"].includes(e.code)) { e.preventDefault(); jump(); }
-      if (["ArrowDown", "KeyS"].includes(e.code)) slide();
-    });
+    function addGate(laneIdx, z) {
+      const mesh = createGateMesh(); mesh.position.set(LANE_X[laneIdx], 0, z); scene.add(mesh);
+      entities.push({ type: 'gate', lane: laneIdx, x: LANE_X[laneIdx], z, halfLen: 0.55, mesh, nearMissed: false });
+    }
 
-    let touchStartX = 0, touchStartY = 0;
-    canvas.addEventListener("touchstart", (e) => {
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
-    }, { passive: true });
-    canvas.addEventListener("touchend", (e) => {
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) > Math.abs(dy)) {
-        if (dx > 25) moveLane(1);
-        else if (dx < -25) moveLane(-1);
+    function maybeSpawnPowerup(laneIdx, z, y = 1.25) {
+      const kinds = ['magnet', 'jetpack', 'sneakers', 'x2'];
+      const kind = kinds[Math.floor(Math.random() * kinds.length)];
+      const mesh = createPowerupMesh(kind); mesh.position.set(LANE_X[laneIdx], y, z); scene.add(mesh);
+      powerups.push({ kind, mesh, lane: laneIdx, x: LANE_X[laneIdx], y, z, hit: false });
+    }
+
+    function spawnNextWave() {
+      const baseZ = nextWaveZ;
+      const p = Math.floor(Math.random() * 5);
+      const safe = Math.floor(Math.random() * 3);
+      const other = [0, 1, 2].filter(l => l !== safe);
+      if (p === 0) {
+        addTrain(other[0], baseZ - 14, 20, true, false);
+        addTrain(other[1], baseZ - 12, 18, false, dist > 180 && Math.random() < 0.45);
+        addCoinLine(safe, baseZ - 2, 6, 3.2, 1.05);
+        if (Math.random() < 0.35) maybeSpawnPowerup(safe, baseZ - 24, 1.2);
+        nextWaveZ -= 36;
+      } else if (p === 1) {
+        addBarrier(safe, baseZ - 4); addGate(safe, baseZ - 16);
+        addTrain(other[0], baseZ - 12, 18, false, false); addBarrier(other[1], baseZ - 10);
+        addCoinLine(other[1], baseZ - 2, 5, 3.0, 1.05);
+        if (Math.random() < 0.32) maybeSpawnPowerup(safe, baseZ - 4, 2.35);
+        nextWaveZ -= 32;
+      } else if (p === 2) {
+        addTrain(0, baseZ - 16, 22, true, false); addTrain(2, baseZ - 16, 22, true, false);
+        addCoinLine(1, baseZ - 2, 7, 3.1, 1.05);
+        if (dist > 120) addTrain(1, baseZ - 24, 14, false, true);
+        nextWaveZ -= 40;
+      } else if (p === 3) {
+        addTrain(1, baseZ - 15, 22, true, false); addBarrier(0, baseZ - 4); addGate(2, baseZ - 14);
+        addCoinLine(0, baseZ - 10, 5, 3.0, 1.05);
+        if (Math.random() < 0.35) maybeSpawnPowerup(2, baseZ - 24, 1.2);
+        nextWaveZ -= 36;
       } else {
-        if (dy < -25) jump();
-        else if (dy > 25) slide();
-      }
-    }, { passive: true });
-
-    async function triggerDirector() {
-      const banner = document.getElementById("director-banner");
-      const text = document.getElementById("director-text");
-      try {
-        const res = await fetch("/api/ai/director", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            biome: BIOMES[biomeIdx].name,
-            day: Math.max(1, Math.floor(score / 400) + 1),
-            hp: 100
-          })
-        });
-        const data = await res.json();
-        text.textContent = data.title || data.event || data.narrative || "Aether surge detected!";
-        banner.classList.remove("hidden");
-        biomeIdx = (biomeIdx + 1) % BIOMES.length;
-        document.getElementById("hud-biome").textContent = BIOMES[biomeIdx].name;
-        speed = Math.min(46, speed + 1.5);
-        setTimeout(() => banner.classList.add("hidden"), 5500);
-      } catch (_) {
-        text.textContent = "Rift wind shifts ahead - stay sharp!";
-        banner.classList.remove("hidden");
-        setTimeout(() => banner.classList.add("hidden"), 3500);
+        addTrain(other[0], baseZ - 10, 18, false, dist > 90); addGate(other[1], baseZ - 10);
+        addCoinLine(safe, baseZ - 1, 8, 2.9, 1.05);
+        if (Math.random() < 0.28) maybeSpawnPowerup(safe, baseZ - 22, 1.2);
+        nextWaveZ -= 30;
       }
     }
 
-    async function saveAndLoadLeaderboard() {
-      const box = document.getElementById("leaderboard-box");
-      try {
-        await fetch("/api/leaderboard", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            player: playerName,
-            score: Math.floor(score),
-            days: Math.max(1, Math.floor(score / 400) + 1),
-            biome: BIOMES[biomeIdx].name
-          })
-        });
-      } catch (_) {}
-      try {
-        const res = await fetch("/api/leaderboard");
-        const data = await res.json();
-        const rows = Array.isArray(data) ? data : (data.entries || data.leaderboard || []);
-        box.innerHTML = rows.length
-          ? '<div class="text-amber-400 font-bold mb-1">Top Runners</div>' +
-            rows.slice(0, 6).map((r, i) =>
-              `<div class="flex justify-between py-0.5 border-b border-slate-800/80">
-                <span>#${i + 1} ${r.player || r.player_name || "Runner"}</span>
-                <span class="text-amber-300 font-semibold">${r.score ?? 0}</span>
-              </div>`
-            ).join("")
-          : '<div class="text-slate-400">No scores yet.</div>';
-      } catch (_) {
-        box.innerHTML = '<div class="text-slate-500">Leaderboard unavailable.</div>';
+    function spawnJetpackSkyCoins() {
+      for (let i = 0; i < 16; i++) {
+        const z = -22 - i * 4.5;
+        for (const l of [0, 1, 2]) addCoinLine(l, z, 1, 1, JETPACK_Y, true);
       }
+    }
+
+    function getSupportHeight() {
+      if (activePowers.jetpack > 0) return JETPACK_Y;
+      let h = 0;
+      for (const e of entities) {
+        if (Math.abs(e.x - playerX) > 1.38) continue;
+        if (e.type === 'train' || e.type === 'moving_train') {
+          if (e.z - e.halfLen <= 0.65 && e.z + e.halfLen >= -0.65 && playerY >= TRAIN_HEIGHT - 0.85) {
+            h = Math.max(h, TRAIN_HEIGHT);
+          }
+        } else if (e.type === 'ramp') {
+          const z0 = e.z + e.halfLen, z1 = e.z - e.halfLen;
+          if (0 <= z0 && 0 >= z1) {
+            const t = Math.max(0, Math.min(1, (z0 - 0) / RAMP_LEN));
+            h = Math.max(h, t * TRAIN_HEIGHT);
+          }
+        }
+      }
+      return h;
+    }
+
+    function switchLane(dir) {
+      if (state !== 'playing') return;
+      const next = Math.max(0, Math.min(2, lane + dir));
+      if (next !== lane) { lane = next; tone(320, 0.06, 'triangle', 0.06, 460); }
+    }
+
+    function doJump() {
+      if (state !== 'playing' || activePowers.jetpack > 0) return;
+      if (playerY <= getSupportHeight() + 0.16) {
+        playerVy = activePowers.sneakers > 0 ? 20.5 : 14.5;
+        rolling = false; rollTimer = 0;
+        spawnBurst3D(playerX, playerY + 0.1, 0, 0xe2e8f0, 6);
+        tone(360, 0.12, 'sine', 0.07, 640);
+      }
+    }
+
+    function doRoll() {
+      if (state !== 'playing' || activePowers.jetpack > 0) return;
+      if (playerY > getSupportHeight() + 0.16) playerVy = -26;
+      rolling = true; rollTimer = 0.62;
+      tone(220, 0.09, 'sawtooth', 0.04, 130);
+    }
+
+    function activateBoard() {
+      if (state !== 'playing' || boardActive || hoverboards <= 0) return;
+      hoverboards--; localStorage.setItem('aether_boards', String(hoverboards));
+      document.getElementById('hud-boards').textContent = hoverboards;
+      boardActive = true; boardTimer = 18;
+      runner.board.visible = true;
+      document.getElementById('btn-board').classList.add('board-active');
+      showToast('HOVERBOARD DEPLOYED!');
+      tone(520, 0.2, 'triangle', 0.09, 880);
+    }
+
+    function triggerShockwave() {
+      shockwaveT = 0.55;
+      shockwaveMesh.position.set(playerX, Math.max(0.2, playerY + 0.5), 0);
+      for (const e of entities) {
+        if (e.z > -34 && e.z < 10 && (e.type === 'barrier' || e.type === 'gate' || e.type === 'moving_train')) {
+          spawnBurst3D(e.x, 1.4, e.z, 0x22d3ee, 10);
+          scene.remove(e.mesh); e.destroyed = true;
+        }
+      }
+      entities = entities.filter(e => !e.destroyed);
+    }
+
+    function handleImpact(severity) {
+      if (invulnTimer > 0 || activePowers.jetpack > 0) return;
+      if (boardActive) {
+        boardActive = false; boardTimer = 0; runner.board.visible = false;
+        invulnTimer = 1.6; shake = 0.45;
+        document.getElementById('btn-board').classList.remove('board-active');
+        triggerShockwave(); showToast('BOARD SAVED YOU!');
+        tone(180, 0.25, 'sawtooth', 0.1, 60);
+        return;
+      }
+      if (severity === 'scrape' && stumbleTimer <= 0) {
+        stumbleTimer = 5.5; invulnTimer = 1.1; shake = 0.35;
+        spawnBurst3D(playerX, playerY + 1.1, 0, 0xfbbf24, 12);
+        showToast('WATCH OUT! INSPECTOR CLOSING IN');
+        tone(150, 0.22, 'sawtooth', 0.09, 80);
+        return;
+      }
+      gameOver();
+    }
+
+    function applyBiome(idx) {
+      biomeIdx = idx % BIOMES.length;
+      const b = BIOMES[biomeIdx];
+      updateSkyTexture(b.skyTop, b.skyHorizon);
+      scene.fog.color.setHex(b.fog); scene.fog.density = b.fogDensity;
+      hemiLight.color.setHex(b.hemiSky); hemiLight.groundColor.setHex(b.hemiGround); hemiLight.intensity = b.hemiInt;
+      sunLight.color.setHex(b.sunColor); sunLight.intensity = b.sunInt;
+      groundMat.color.setHex(b.ground); curveUniforms.x.value = b.curveX;
+      document.getElementById('hud-biome').textContent = b.name;
+    }
+
+    async function triggerDirector(manual = false) {
+      const banner = document.getElementById('director-banner');
+      const text = document.getElementById('director-text');
+      const effect = document.getElementById('director-effect');
+      try {
+        const res = await fetch('/api/ai/director', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ biome: BIOMES[biomeIdx].name, day: Math.max(1, Math.floor(dist / 120) + 1), hp: boardActive ? 100 : 60 })
+        });
+        const data = await res.json();
+        text.textContent = data.title || data.event || data.narrative || 'Aether signal shifted the rails!';
+      } catch (_) {
+        text.textContent = manual ? 'Manual twist: rails warped & orbs surged!' : 'Rift wind ahead — stay sharp!';
+      }
+      applyBiome(biomeIdx + 1);
+      const twist = Math.random();
+      if (twist < 0.45) {
+        activePowers.x2 = Math.max(activePowers.x2, 12);
+        effect.textContent = 'Effect: 2X Score Multiplier + Surge';
+      } else if (twist < 0.78) {
+        activePowers.magnet = Math.max(activePowers.magnet, 14);
+        effect.textContent = 'Effect: Aether Magnet Activated';
+      } else {
+        speed = Math.min(48, speed + 2.5);
+        effect.textContent = 'Effect: Express Speed Surge';
+      }
+      banner.classList.remove('hidden');
+      clearTimeout(triggerDirector._t);
+      triggerDirector._t = setTimeout(() => banner.classList.add('hidden'), 5200);
     }
 
     function startGame() {
-      playerName = document.getElementById("player-name").value.trim() || "Runner";
-      lane = 1; playerX = 1; prevPlayerX = 1;
-      yOffset = 0; vy = 0;
-      sliding = false; slideTimer = 0;
-      speed = 20; score = 0; orbs = 0; biomeIdx = 0;
-      objects = []; particles = []; trail = [];
-      spawnTimer = 0.6; directorTimer = 18; shake = 0; runCycle = 0;
-      running = true;
-
-      document.getElementById("start-overlay").classList.add("hidden");
-      document.getElementById("gameover-overlay").classList.add("hidden");
-      document.getElementById("hud").classList.remove("hidden");
-      document.getElementById("hud-biome").textContent = BIOMES[biomeIdx].name;
-
-      lastTime = performance.now();
-      requestAnimationFrame(loop);
+      ensureAudio();
+      playerName = (document.getElementById('player-name').value.trim() || 'Runner').slice(0, 20);
+      localStorage.setItem('aether_name', playerName);
+      clearWorld();
+      lane = 1; playerX = 0; playerY = 0; playerVy = 0;
+      rolling = false; rollTimer = 0;
+      speed = 25; dist = 0; score = 0; orbsRun = 0; coinStreak = 0; coinStreakTimer = 0;
+      stumbleTimer = 0; invulnTimer = 0; shake = 0; shockwaveT = 0;
+      boardActive = false; boardTimer = 0; runner.board.visible = false;
+      activePowers = { magnet: 0, jetpack: 0, sneakers: 0, x2: 0 };
+      nextWaveZ = -34; directorTimer = 22; beatTimer = 0; beatStep = 0;
+      applyBiome(0);
+      for (let i = 0; i < 6; i++) spawnNextWave();
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('gameover-overlay').classList.add('hidden');
+      document.getElementById('pause-overlay').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('btn-board').classList.remove('board-active');
+      state = 'playing';
+      showToast('GO! GO! GO!');
     }
 
-    function crash() {
-      running = false;
-      shake = 18;
-      const pp = project(playerX, 5);
-      spawnBurst(pp.x, pp.y - 40, "#fb7185", 24);
-      beep(110, 0.38, "sawtooth", 0.13);
-      document.getElementById("final-score").textContent = Math.floor(score);
-      document.getElementById("final-orbs").textContent = orbs;
-      document.getElementById("gameover-overlay").classList.remove("hidden");
-      saveAndLoadLeaderboard();
+    function setPaused(p) {
+      if (state === 'playing' && p) { state = 'paused'; document.getElementById('pause-overlay').classList.remove('hidden'); }
+      else if (state === 'paused' && !p) { state = 'playing'; document.getElementById('pause-overlay').classList.add('hidden'); }
     }
 
-    function spawnWave() {
-      const obsLane = Math.floor(Math.random() * 3);
-      const roll = Math.random();
-      const type = roll < 0.38 ? "train" : roll < 0.70 ? "barrier" : "gate";
-      objects.push({ lane: obsLane, z: 102, type, hit: false });
+    async function gameOver() {
+      if (state === 'over') return;
+      state = 'over';
+      shake = 0.85; boardActive = false; runner.board.visible = false;
+      spawnBurst3D(playerX, playerY + 1.1, 0, 0xf43f5e, 26);
+      tone(120, 0.42, 'sawtooth', 0.14, 42);
+      const finalScore = Math.floor(score);
+      if (finalScore > bestScore) { bestScore = finalScore; localStorage.setItem('aether_best', String(bestScore)); }
+      orbBank += orbsRun; localStorage.setItem('aether_bank', String(orbBank));
+      document.getElementById('start-best').textContent = bestScore;
+      document.getElementById('start-bank').textContent = orbBank;
+      document.getElementById('final-score').textContent = finalScore;
+      document.getElementById('final-orbs').textContent = orbsRun;
+      document.getElementById('final-dist').textContent = Math.floor(dist) + 'm';
+      document.getElementById('gameover-overlay').classList.remove('hidden');
 
-      const orbLane = (obsLane + (Math.random() < 0.5 ? 1 : 2)) % 3;
-      for (let i = 0; i < 4; i++) {
-        objects.push({ lane: orbLane, z: 92 + i * 6.5, type: "orb", hit: false });
+      const box = document.getElementById('leaderboard-box');
+      try {
+        await fetch('/api/leaderboard', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ player: playerName, score: finalScore, days: Math.max(1, Math.floor(dist / 120) + 1), biome: BIOMES[biomeIdx].name })
+        });
+      } catch (_) {}
+      try {
+        const res = await fetch('/api/leaderboard');
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : (data.entries || data.leaderboard || []);
+        box.innerHTML = rows.length
+          ? '<div class="text-amber-400 font-black mb-1 uppercase tracking-wider text-[10px]">Top Runners</div>' +
+            rows.slice(0, 6).map((r, i) =>
+              `<div class="flex justify-between py-1 border-b border-white/10"><span>#${i + 1} ${r.player || r.player_name || 'Runner'}</span><span class="text-amber-300 font-bold tabular-nums">${r.score ?? 0}</span></div>`
+            ).join('')
+          : '<div class="text-slate-400">No scores yet.</div>';
+      } catch (_) {
+        box.innerHTML = '<div class="text-slate-500">Leaderboard offline.</div>';
       }
     }
 
-    function update(dt) {
-      if (!running) return;
-      speed = Math.min(48, speed + dt * 0.45);
-      score += speed * dt * 1.4;
-      roadOffset = (roadOffset + speed * dt) % 10;
-      runCycle += dt * (9 + speed * 0.25);
-
-      prevPlayerX = playerX;
-      playerX += (lane - playerX) * Math.min(1, dt * 15);
-
-      const pp = project(playerX, 5);
-      trail.push({ x: pp.x, y: pp.y - (sliding ? 22 : 46) - yOffset * 28, life: 0.22 });
-      trail = trail.filter(t => (t.life -= dt) > 0);
-
-      if (yOffset > 0 || vy > 0) {
-        yOffset += vy * dt;
-        vy -= 56 * dt;
-        if (yOffset <= 0) { yOffset = 0; vy = 0; }
+    function renderPowerHud() {
+      const wrap = document.getElementById('powerup-hud');
+      const items = [];
+      if (boardActive) items.push({ label: 'HOVERBOARD', pct: Math.max(0, (boardTimer / 18) * 100), color: 'bg-cyan-400' });
+      for (const k of ['jetpack', 'magnet', 'sneakers', 'x2']) {
+        if (activePowers[k] > 0) items.push({ label: powerColors[k].label, pct: Math.min(100, (activePowers[k] / 14) * 100), color: 'bg-amber-400' });
       }
-      if (sliding) {
-        slideTimer -= dt;
-        if (slideTimer <= 0) sliding = false;
+      wrap.innerHTML = items.map(it =>
+        `<div class="hud-glass rounded-lg px-2.5 py-1 border border-white/15"><div class="flex justify-between text-[9px] font-black tracking-wider text-white mb-0.5"><span>${it.label}</span></div><div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden"><div class="h-full ${it.color}" style="width:${it.pct}%"></div></div></div>`
+      ).join('');
+      const mult = (activePowers.x2 > 0 ? 2 : 1) + Math.min(3, Math.floor(dist / 350));
+      document.getElementById('hud-mult').textContent = 'x' + mult;
+    }
+
+    // Input wiring
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement === document.getElementById('player-name')) return;
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) switchLane(-1);
+      else if (['ArrowRight', 'KeyD'].includes(e.code)) switchLane(1);
+      else if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) { e.preventDefault(); doJump(); }
+      else if (['ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); doRoll(); }
+      else if (['ShiftLeft', 'ShiftRight', 'KeyE'].includes(e.code)) activateBoard();
+      else if (e.code === 'KeyG') triggerDirector(true);
+      else if (e.code === 'KeyM') { muted = !muted; document.getElementById('icon-sound-on').classList.toggle('hidden', muted); document.getElementById('icon-sound-off').classList.toggle('hidden', !muted); }
+      else if (['KeyP', 'Escape'].includes(e.code)) setPaused(state === 'playing');
+    });
+
+    let touchX = 0, touchY = 0, lastTap = 0;
+    renderer.domElement.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, { passive: true });
+    renderer.domElement.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
+      if (Math.hypot(dx, dy) < 18) { const now = performance.now(); if (now - lastTap < 300) activateBoard(); lastTap = now; return; }
+      if (Math.abs(dx) > Math.abs(dy)) switchLane(dx > 0 ? 1 : -1);
+      else if (dy < 0) doJump(); else doRoll();
+    }, { passive: true });
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-retry').addEventListener('click', startGame);
+    document.getElementById('btn-restart-pause').addEventListener('click', startGame);
+    document.getElementById('btn-resume').addEventListener('click', () => setPaused(false));
+    document.getElementById('btn-pause').addEventListener('click', () => setPaused(state === 'playing'));
+    document.getElementById('btn-board').addEventListener('click', activateBoard);
+    document.getElementById('btn-director').addEventListener('click', () => triggerDirector(true));
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      muted = !muted;
+      document.getElementById('icon-sound-on').classList.toggle('hidden', muted);
+      document.getElementById('icon-sound-off').classList.toggle('hidden', !muted);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.fov = window.innerWidth < window.innerHeight ? 72 : 58;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Main loop
+    let prevTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - prevTime) / 1000);
+      prevTime = now;
+      timeNow += dt;
+
+      if (state === 'title') {
+        trackTex.offset.y -= dt * 0.45;
+        runner.root.position.set(0, 0, 0);
+        runner.lLeg.rotation.x = Math.sin(timeNow * 7) * 0.55;
+        runner.rLeg.rotation.x = -Math.sin(timeNow * 7) * 0.55;
+        camera.position.set(Math.sin(timeNow * 0.4) * 2.4, 3.6, 7.6);
+        camera.lookAt(0, 1.5, -6);
+        renderer.render(scene, camera);
+        return;
       }
 
-      spawnTimer -= dt;
-      if (spawnTimer <= 0) {
-        spawnWave();
-        spawnTimer = Math.max(0.52, 1.32 - (speed - 20) * 0.024);
-      }
+      if (state === 'playing') {
+        const effSpeed = activePowers.jetpack > 0 ? speed * 1.48 : speed;
+        speed = Math.min(48, speed + dt * 0.36);
+        const dz = effSpeed * dt;
+        dist += dz * 0.55;
+        const mult = (activePowers.x2 > 0 ? 2 : 1) + Math.min(3, Math.floor(dist / 350));
+        score += dz * 1.8 * mult;
+        trackTex.offset.y -= dz * 0.052;
+        runCycle += dt * (11 + effSpeed * 0.28);
 
-      directorTimer -= dt;
-      if (directorTimer <= 0) {
-        directorTimer = 24;
-        triggerDirector();
-      }
+        beatTimer += dt * (effSpeed / 26);
+        if (beatTimer >= 0.28) { beatTimer = 0; playBeat(); }
 
-      for (const obj of objects) {
-        obj.z -= speed * dt;
-        if (obj.hit) continue;
-        if (obj.z < 9.5 && obj.z > 1.5 && Math.abs(obj.lane - playerX) < 0.42) {
-          const p = project(obj.lane, obj.z);
-          if (obj.type === "orb") {
-            obj.hit = true;
-            orbs += 1;
-            score += 50;
-            spawnBurst(p.x, p.y - 38 * p.scale, "#22d3ee", 10);
-            beep(920, 0.07, "sine", 0.06);
-          } else if (obj.type === "barrier" && yOffset < 1.35) { crash(); return; }
-          else if (obj.type === "gate" && !sliding) { crash(); return; }
-          else if (obj.type === "train") { crash(); return; }
+        if (coinStreakTimer > 0) { coinStreakTimer -= dt; if (coinStreakTimer <= 0) coinStreak = 0; }
+        if (stumbleTimer > 0) stumbleTimer -= dt;
+        if (invulnTimer > 0) invulnTimer -= dt;
+        if (boardActive) { boardTimer -= dt; if (boardTimer <= 0) { boardActive = false; runner.board.visible = false; document.getElementById('btn-board').classList.remove('board-active'); } }
+        for (const k of Object.keys(activePowers)) if (activePowers[k] > 0) activePowers[k] = Math.max(0, activePowers[k] - dt);
+
+        directorTimer -= dt;
+        if (directorTimer <= 0) { directorTimer = 24; triggerDirector(false); }
+
+        const targetX = LANE_X[lane];
+        const prevX = playerX;
+        playerX += (targetX - playerX) * Math.min(1, dt * 16);
+        const lean = (prevX - playerX) * 0.26;
+
+        const supportY = getSupportHeight();
+        if (activePowers.jetpack > 0) {
+          playerY += (JETPACK_Y - playerY) * Math.min(1, dt * 5.5); playerVy = 0; rolling = false;
+        } else {
+          playerVy -= 42 * dt;
+          playerY += playerVy * dt;
+          if (playerY <= supportY) { playerY = supportY; playerVy = 0; }
         }
-      }
-      objects = objects.filter(o => o.z > -6 && !(o.type === "orb" && o.hit));
+        if (rolling) { rollTimer -= dt; if (rollTimer <= 0) rolling = false; }
 
-      for (const pt of particles) {
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        pt.vy += 420 * dt;
-        pt.life -= dt;
-      }
-      particles = particles.filter(pt => pt.life > 0);
-
-      for (const sl of speedLines) {
-        sl.dist += sl.spd * dt * (speed / 24);
-        if (sl.dist > 0.95) sl.dist = 0.24;
-      }
-
-      document.getElementById("hud-score").textContent = Math.floor(score);
-      document.getElementById("hud-orbs").textContent = orbs;
-    }
-
-    function drawSkyAndCity(b) {
-      const horizonY = H * 0.34;
-      const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
-      sky.addColorStop(0, b.skyTop);
-      sky.addColorStop(0.62, b.skyMid);
-      sky.addColorStop(1, b.horizon);
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, horizonY + 8);
-
-      // Sun / Rift glow
-      const sunX = W * 0.5, sunY = horizonY * 0.62;
-      const glow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, Math.min(W, H) * 0.28);
-      glow.addColorStop(0, b.sun);
-      glow.addColorStop(0.45, b.fog);
-      glow.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(sunX, sunY, Math.min(W, H) * 0.28, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Parallax city skyline
-      const scroll = (roadOffset * 0.004) % 1;
-      for (const bl of skyline) {
-        const bx = ((bl.x - scroll + 1) % 1) * W * 1.15 - W * 0.08;
-        const bw = bl.w * W;
-        const bh = bl.h * H;
-        ctx.fillStyle = b.city;
-        ctx.fillRect(bx, horizonY - bh, bw, bh + 4);
-        if (bl.lit) {
-          ctx.fillStyle = b.accent + "66";
-          ctx.fillRect(bx + bw * 0.22, horizonY - bh + 10, bw * 0.18, 6);
-          ctx.fillRect(bx + bw * 0.6, horizonY - bh + 22, bw * 0.18, 6);
+        // Scroll scenery
+        for (const g of sceneryItems) {
+          g.position.z += dz;
+          if (g.position.z > DESPAWN_Z) g.position.z -= 175;
         }
-      }
-    }
+        nextWaveZ += dz;
+        while (nextWaveZ > SPAWN_Z) spawnNextWave();
 
-    function drawTrack(b) {
-      const horizonY = H * 0.34;
-      const ground = ctx.createLinearGradient(0, horizonY, 0, H);
-      ground.addColorStop(0, b.ballast);
-      ground.addColorStop(0.25, b.ground);
-      ground.addColorStop(1, "#020617");
-      ctx.fillStyle = ground;
-      ctx.fillRect(0, horizonY, W, H - horizonY);
+        // Update entities & collisions
+        for (const e of entities) {
+          const moveSpeed = e.type === 'moving_train' ? dz * 1.45 : dz;
+          e.z += moveSpeed;
+          e.mesh.position.z = e.z;
+          if (e.type === 'ramp' || e.type === 'barrier' || e.type === 'gate' || e.type === 'moving_train') continue;
 
-      const topL = project(-0.62, 104);
-      const topR = project(2.62, 104);
-      const botL = project(-0.62, 0);
-      const botR = project(2.62, 0);
-
-      // Ballast bed
-      ctx.fillStyle = b.ballast;
-      ctx.beginPath();
-      ctx.moveTo(topL.x, topL.y); ctx.lineTo(topR.x, topR.y);
-      ctx.lineTo(botR.x, botR.y); ctx.lineTo(botL.x, botL.y);
-      ctx.closePath(); ctx.fill();
-
-      // Main 3-lane deck
-      const tL = project(-0.5, 104), tR = project(2.5, 104);
-      const bL = project(-0.5, 0), bR = project(2.5, 0);
-      ctx.fillStyle = b.track;
-      ctx.beginPath();
-      ctx.moveTo(tL.x, tL.y); ctx.lineTo(tR.x, tR.y);
-      ctx.lineTo(bR.x, bR.y); ctx.lineTo(bL.x, bL.y);
-      ctx.closePath(); ctx.fill();
-
-      // Sleepers
-      for (let z = 104 - roadOffset; z > 0; z -= 8) {
-        const l = project(-0.52, z), r = project(2.52, z);
-        ctx.strokeStyle = `rgba(15, 23, 42, ${0.4 + l.scale * 0.5})`;
-        ctx.lineWidth = Math.max(1, l.scale * 7);
-        ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(r.x, r.y); ctx.stroke();
-      }
-
-      // Steel rails per lane
-      ctx.strokeStyle = b.rail;
-      for (const laneCenter of [0, 1, 2]) {
-        for (const offset of [-0.24, 0.24]) {
-          const p1 = project(laneCenter + offset, 104);
-          const p2 = project(laneCenter + offset, 0);
-          ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+          const frontZ = e.z + e.halfLen, backZ = e.z - e.halfLen;
+          if (activePowers.jetpack <= 0 && invulnTimer <= 0 && frontZ > -0.55 && backZ < 0.55) {
+            const dx = Math.abs(e.x - playerX);
+            if (e.type === 'train' || e.type === 'moving_train') {
+              if (dx < 1.52 && playerY < TRAIN_HEIGHT - 0.72) {
+                if (frontZ < 0.35 && dx < 1.25) gameOver();
+                else handleImpact('scrape');
+              }
+            } else if (e.type === 'barrier' && dx < 1.38 && !rolling && playerY < 1.28) {
+              gameOver();
+            } else if (e.type === 'gate' && dx < 1.42 && !rolling && playerY < 2.2) {
+              gameOver();
+            }
+          }
         }
-      }
+        entities = entities.filter(e => { if (e.z - e.halfLen > DESPAWN_Z) { scene.remove(e.mesh); return false; } return true; });
 
-      // Glowing lane dividers
-      ctx.strokeStyle = b.accent + "99";
-      ctx.lineWidth = 2.5;
-      for (const div of [-0.5, 0.5, 1.5, 2.5]) {
-        const p1 = project(div, 104), p2 = project(div, 0);
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-      }
-    }
-
-    function drawObject(o, b) {
-      const p = project(o.lane, o.z);
-      const s = p.scale;
-      if (s <= 0.02) return;
-
-      ctx.save();
-      ctx.globalAlpha = Math.max(0.15, 1 - p.fog * 0.72);
-
-      if (o.type === "orb") {
-        const bob = Math.sin(runCycle * 0.6 + o.z) * 6 * s;
-        const cy = p.y - (42 + bob) * s;
-        const r = Math.max(4, 24 * s);
-
-        // Vertical light pillar
-        const beam = ctx.createLinearGradient(p.x, cy - r * 3, p.x, p.y);
-        beam.addColorStop(0, "rgba(34, 211, 238, 0)");
-        beam.addColorStop(1, "rgba(34, 211, 238, 0.28)");
-        ctx.fillStyle = beam;
-        ctx.fillRect(p.x - r * 0.45, cy - r * 3, r * 0.9, p.y - cy + r * 3);
-
-        ctx.strokeStyle = "#67e8f9";
-        ctx.lineWidth = Math.max(1.5, 4 * s);
-        ctx.beginPath(); ctx.ellipse(p.x, cy, r * 1.25, r * 0.45, runCycle * 0.15, 0, Math.PI * 2); ctx.stroke();
-
-        const grad = ctx.createRadialGradient(p.x - r * 0.3, cy - r * 0.3, r * 0.1, p.x, cy, r);
-        grad.addColorStop(0, "#ffffff");
-        grad.addColorStop(0.45, "#22d3ee");
-        grad.addColorStop(1, "#0284c7");
-        ctx.fillStyle = grad;
-        ctx.beginPath(); ctx.arc(p.x, cy, r, 0, Math.PI * 2); ctx.fill();
-      } else if (o.type === "barrier") {
-        const w = 142 * s, h = 48 * s;
-        ctx.fillStyle = "rgba(0,0,0,0.45)";
-        ctx.fillRect(p.x - w * 0.55, p.y - 4 * s, w * 1.1, 8 * s);
-        ctx.fillStyle = "#e11d48";
-        ctx.fillRect(p.x - w / 2, p.y - h, w, h);
-        ctx.fillStyle = "#facc15";
-        for (let i = -2; i <= 2; i++) {
-          ctx.fillRect(p.x + i * w * 0.18 - w * 0.06, p.y - h + h * 0.22, w * 0.12, h * 0.56);
+        // Update coins
+        for (const c of coins) {
+          c.z += dz;
+          if (c.hit) continue;
+          const distToPlayer = Math.hypot(c.x - playerX, c.y - (playerY + 1.1), c.z);
+          if (activePowers.magnet > 0 && distToPlayer < 13.5) {
+            c.x += (playerX - c.x) * Math.min(1, dt * 11);
+            c.y += (playerY + 1.1 - c.y) * Math.min(1, dt * 11);
+            c.z += (0 - c.z) * Math.min(1, dt * 11);
+          }
+          c.mesh.position.set(c.x, c.y, c.z);
+          c.mesh.rotation.y += dt * 4.5;
+          if (distToPlayer < 1.65) {
+            c.hit = true; scene.remove(c.mesh);
+            orbsRun++; coinStreak++; coinStreakTimer = 1.4;
+            score += 50 * mult;
+            spawnBurst3D(c.x, c.y, c.z, 0xfacc15, 5);
+            tone(Math.min(1400, 620 + coinStreak * 45), 0.07, 'sine', 0.06);
+          }
         }
-      } else if (o.type === "gate") {
-        const w = 152 * s, legH = 128 * s, barH = 44 * s;
-        ctx.fillStyle = "#475569";
-        ctx.fillRect(p.x - w / 2, p.y - legH, 16 * s, legH);
-        ctx.fillRect(p.x + w / 2 - 16 * s, p.y - legH, 16 * s, legH);
-        ctx.fillStyle = "#ea580c";
-        ctx.fillRect(p.x - w / 2, p.y - legH, w, barH);
-        ctx.fillStyle = "#fed7aa";
-        ctx.fillRect(p.x - w / 2 + 8 * s, p.y - legH + barH * 0.35, w - 16 * s, barH * 0.25);
-      } else if (o.type === "train") {
-        const w = 148 * s, h = 166 * s, depth = 36 * s;
-        // Ground shadow
-        ctx.fillStyle = "rgba(0,0,0,0.5)";
-        ctx.fillRect(p.x - w * 0.56, p.y - 3 * s, w * 1.12, 10 * s);
-        // Side extrusion
-        ctx.fillStyle = "#1e293b";
-        ctx.beginPath();
-        ctx.moveTo(p.x + w / 2, p.y - h);
-        ctx.lineTo(p.x + w / 2 + depth, p.y - h - depth * 0.45);
-        ctx.lineTo(p.x + w / 2 + depth, p.y - depth * 0.45);
-        ctx.lineTo(p.x + w / 2, p.y);
-        ctx.closePath(); ctx.fill();
-        // Front body
-        ctx.fillStyle = "#334155";
-        ctx.fillRect(p.x - w / 2, p.y - h, w, h);
-        // Roof & stripe
-        ctx.fillStyle = b.accent;
-        ctx.fillRect(p.x - w / 2, p.y - h * 0.68, w, h * 0.14);
-        ctx.fillStyle = "#0f172a";
-        ctx.fillRect(p.x - w * 0.38, p.y - h * 0.88, w * 0.76, h * 0.15);
-        // Headlights
-        ctx.fillStyle = "#fef08a";
-        ctx.beginPath();
-        ctx.arc(p.x - w * 0.3, p.y - h * 0.22, 10 * s, 0, Math.PI * 2);
-        ctx.arc(p.x + w * 0.3, p.y - h * 0.22, 10 * s, 0, Math.PI * 2);
-        ctx.fill();
+        coins = coins.filter(c => !c.hit && c.z < DESPAWN_Z);
+
+        // Update powerups
+        for (const p of powerups) {
+          p.z += dz; p.mesh.position.z = p.z;
+          p.mesh.rotation.y += dt * 2.6; p.mesh.children[1].rotation.x += dt * 3.1;
+          const d = Math.hypot(p.x - playerX, p.y - (playerY + 1.1), p.z);
+          if (!p.hit && d < 1.9) {
+            p.hit = true; scene.remove(p.mesh);
+            if (p.kind === 'jetpack') { activePowers.jetpack = 8.5; spawnJetpackSkyCoins(); }
+            else activePowers[p.kind] = 14;
+            showToast(powerColors[p.kind].label + '!');
+            tone(540, 0.22, 'triangle', 0.09, 980);
+          }
+        }
+        powerups = powerups.filter(p => !p.hit && p.z < DESPAWN_Z);
+
+        // Runner pose
+        runner.root.position.set(playerX, playerY, 0);
+        runner.root.rotation.z = lean;
+        runner.shadowDisc.position.set(playerX, supportY + 0.05, 0);
+        const jetOn = activePowers.jetpack > 0;
+        runner.flameL.visible = runner.flameR.visible = jetOn;
+        runner.shoeMat.color.setHex(activePowers.sneakers > 0 ? 0x84cc16 : 0xf8fafc);
+
+        if (jetOn) {
+          runner.body.rotation.x = 0.55;
+          runner.lLeg.rotation.x = 0.25; runner.rLeg.rotation.x = -0.15;
+          runner.flameL.scale.y = runner.flameR.scale.y = 0.8 + Math.sin(timeNow * 45) * 0.35;
+        } else if (rolling) {
+          runner.body.position.y = -0.78; runner.body.rotation.x = -1.15;
+        } else {
+          runner.body.position.y = Math.abs(Math.sin(runCycle)) * 0.14;
+          runner.body.rotation.x = 0.14;
+          const sw = Math.sin(runCycle) * 0.85;
+          runner.lLeg.rotation.x = sw; runner.rLeg.rotation.x = -sw;
+          runner.lArm.rotation.x = -sw * 0.75; runner.rArm.rotation.x = sw * 0.75;
+        }
+
+        // Chaser drone
+        const chaserZ = stumbleTimer > 0 ? 2.15 : 4.2 + Math.sin(timeNow * 2) * 0.4;
+        chaser.position.x += (playerX - chaser.position.x) * Math.min(1, dt * 8);
+        chaser.position.y = playerY + 1.85 + Math.sin(timeNow * 6) * 0.25;
+        chaser.position.z += (chaserZ - chaser.position.z) * Math.min(1, dt * 5);
+        chaser.children[2].rotation.z += dt * 10;
+
+        // Camera follow
+        const camY = activePowers.jetpack > 0 ? playerY + 3.2 : 5.4 + playerY * 0.55;
+        const camZ = activePowers.jetpack > 0 ? 12.2 : 9.8;
+        camera.position.x += (playerX * 0.58 - camera.position.x) * Math.min(1, dt * 7);
+        camera.position.y += (camY - camera.position.y) * Math.min(1, dt * 6);
+        camera.position.z += (camZ - camera.position.z) * Math.min(1, dt * 5);
+        if (shake > 0) {
+          camera.position.x += (Math.random() - 0.5) * shake;
+          camera.position.y += (Math.random() - 0.5) * shake;
+          shake *= 0.85;
+        }
+        camera.lookAt(playerX * 0.42, playerY + 2.1, -18);
+
+        document.getElementById('hud-score').textContent = Math.floor(score);
+        document.getElementById('hud-orbs').textContent = orbsRun;
+        renderPowerHud();
       }
-      ctx.restore();
+
+      if (shockwaveT > 0) {
+        shockwaveT -= dt;
+        const p = 1 - shockwaveT / 0.55;
+        shockwaveMesh.scale.setScalar(1 + p * 14);
+        shockwaveMesh.material.opacity = (1 - p) * 0.85;
+      }
+
+      for (const f of fxParticles) {
+        f.life -= dt; f.vy -= 22 * dt;
+        f.mesh.position.x += f.vx * dt; f.mesh.position.y += f.vy * dt; f.mesh.position.z += f.vz * dt;
+        f.mesh.scale.setScalar(Math.max(0.01, f.life * 2));
+        if (f.life <= 0) scene.remove(f.mesh);
+      }
+      fxParticles = fxParticles.filter(f => f.life > 0);
+
+      renderer.render(scene, camera);
     }
-
-    function drawRunner(b) {
-      const pp = project(playerX, 5);
-      const tilt = (playerX - prevPlayerX) * 2.2;
-      const jumpPx = yOffset * 32;
-      const bob = yOffset > 0.01 ? 0 : Math.abs(Math.sin(runCycle)) * 6;
-
-      // Afterimage trail
-      for (const t of trail) {
-        ctx.fillStyle = `rgba(56, 189, 248, ${t.life * 0.9})`;
-        ctx.beginPath();
-        ctx.arc(t.x, t.y, 16 * (t.life / 0.22), 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Ground shadow
-      ctx.fillStyle = "rgba(0,0,0,0.55)";
-      ctx.beginPath();
-      ctx.ellipse(pp.x, pp.y + 2, 28 - yOffset * 5, 9 - yOffset * 1.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.save();
-      ctx.translate(pp.x, pp.y - jumpPx - bob);
-      ctx.rotate(tilt);
-
-      if (sliding) {
-        // Slide / roll pose
-        ctx.fillStyle = "#f59e0b";
-        ctx.fillRect(-30, -28, 60, 22);
-        ctx.fillStyle = "#0f172a";
-        ctx.fillRect(10, -26, 18, 12);
-        ctx.fillStyle = "#38bdf8";
-        ctx.fillRect(13, -23, 12, 5);
-      } else {
-        // Legs stride
-        const swing = Math.sin(runCycle) * 16;
-        ctx.strokeStyle = "#1e293b";
-        ctx.lineWidth = 10;
-        ctx.lineCap = "round";
-        ctx.beginPath(); ctx.moveTo(-8, -32); ctx.lineTo(-8 + swing, -4); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(8, -32); ctx.lineTo(8 - swing, -4); ctx.stroke();
-
-        // Jacket / torso
-        const torsoGrad = ctx.createLinearGradient(-20, -76, 20, -28);
-        torsoGrad.addColorStop(0, "#fbbf24");
-        torsoGrad.addColorStop(1, "#d97706");
-        ctx.fillStyle = torsoGrad;
-        ctx.fillRect(-19, -74, 38, 44);
-
-        // Hoodie / head + glowing visor
-        ctx.fillStyle = "#f8fafc";
-        ctx.beginPath(); ctx.arc(0, -88, 16, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#0f172a";
-        ctx.fillRect(-12, -94, 26, 11);
-        ctx.fillStyle = b.accent;
-        ctx.fillRect(-8, -91, 19, 5);
-      }
-
-      ctx.restore();
-    }
-
-    function drawSpeedLines() {
-      if (!running || speed < 24) return;
-      const alpha = Math.min(0.35, (speed - 24) * 0.015);
-      ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
-      ctx.lineWidth = 2;
-      const cx = W * 0.5, cy = H * 0.55;
-      const maxR = Math.hypot(W, H) * 0.65;
-      for (const sl of speedLines) {
-        const r1 = sl.dist * maxR;
-        const r2 = (sl.dist + sl.len) * maxR;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(sl.angle) * r1, cy + Math.sin(sl.angle) * r1);
-        ctx.lineTo(cx + Math.cos(sl.angle) * r2, cy + Math.sin(sl.angle) * r2);
-        ctx.stroke();
-      }
-    }
-
-    function draw() {
-      const b = BIOMES[biomeIdx];
-      ctx.save();
-      if (shake > 0) {
-        ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-        shake *= 0.85;
-      }
-
-      drawSkyAndCity(b);
-      drawTrack(b);
-
-      const sorted = [...objects].sort((a, c) => c.z - a.z);
-      for (const o of sorted) drawObject(o, b);
-
-      drawRunner(b);
-
-      for (const pt of particles) {
-        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-        ctx.fillStyle = pt.color;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-
-      drawSpeedLines();
-      ctx.restore();
-    }
-
-    function loop(now) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-      update(dt);
-      draw();
-      if (running) requestAnimationFrame(loop);
-    }
-
-    draw();
+    requestAnimationFrame(animate);
   </script>
 </body>
 </html>
