@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>AETHER WYRM — 3D Sky Dragon Flight</title>
+  <title>AETHER WYRM — Mythic 3D Dragon Flight</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
@@ -16,28 +16,22 @@
     }
   </script>
   <style>
-    :root {
-      --gold: #fbbf24;
-      --amber: #d97706;
-      --cyan: #22d3ee;
-      --rift: #a855f7;
-    }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      overflow: hidden; touch-action: none; background: #0b1628;
+      overflow: hidden; touch-action: none; background: #09131d;
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     }
     canvas { display: block; width: 100vw; height: 100vh; }
     .font-fantasy { font-family: 'Cinzel', Georgia, serif; }
     .glass-panel {
-      background: linear-gradient(145deg, rgba(13, 23, 42, 0.76), rgba(26, 16, 48, 0.66));
+      background: linear-gradient(155deg, rgba(10, 18, 28, 0.78), rgba(24, 16, 38, 0.68));
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 14px 36px rgba(2, 6, 23, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      box-shadow: 0 16px 40px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
     .gold-title {
-      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 52%, #b45309 100%);
+      background: linear-gradient(180deg, #fef9c3 0%, #f59e0b 52%, #92400e 100%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
-      filter: drop-shadow(0 4px 14px rgba(245, 158, 11, 0.35));
+      filter: drop-shadow(0 4px 16px rgba(245, 158, 11, 0.35));
     }
     @keyframes popIn {
       from { transform: translateY(-10px) scale(0.97); opacity: 0; }
@@ -66,28 +60,35 @@
         </div>
         <div class="hidden sm:block h-8 w-px bg-white/15"></div>
         <div class="hidden sm:block">
-          <div class="text-[9px] uppercase tracking-[0.2em] text-purple-200/75 font-extrabold">Realm</div>
-          <div id="hud-biome" class="text-xs font-bold text-amber-100 leading-none mt-1">Sunlit Rift</div>
+          <div class="text-[9px] uppercase tracking-[0.2em] text-emerald-200/75 font-extrabold">Realm</div>
+          <div id="hud-biome" class="text-xs font-bold text-amber-100 leading-none mt-1">Jade Peaks</div>
         </div>
       </div>
 
-      <div class="glass-panel rounded-2xl px-3.5 py-2 border border-white/15 w-56">
+      <div class="glass-panel rounded-2xl px-3.5 py-2 border border-white/15 w-60">
         <div class="flex items-center justify-between text-[10px] font-extrabold tracking-wider mb-1.5">
           <span class="text-amber-200">AETHER BREATH</span>
           <span id="hud-breath-pct" class="text-cyan-300 tabular-nums">100%</span>
         </div>
         <div class="h-2 w-full bg-slate-950/80 rounded-full overflow-hidden border border-white/10">
-          <div id="hud-breath-bar" class="h-full bg-gradient-to-r from-cyan-300 via-amber-300 to-fuchsia-400 transition-all duration-100" style="width:100%"></div>
+          <div id="hud-breath-bar" class="h-full bg-gradient-to-r from-cyan-300 via-amber-300 to-rose-400 transition-all duration-100" style="width:100%"></div>
         </div>
-        <div class="flex items-center justify-between text-[10px] text-slate-300/90 mt-1.5">
+        <div class="flex items-center justify-between text-[10px] text-slate-300/90 mt-1.5 tabular-nums">
           <span>Combo: <strong id="hud-combo" class="text-amber-300">0</strong></span>
-          <span>Altitude: <strong id="hud-alt" class="text-emerald-300 tabular-nums">0m</strong></span>
+          <span>Alt: <strong id="hud-alt" class="text-emerald-300">0m</strong></span>
+          <span>FPS: <strong id="hud-fps" class="text-slate-200">60</strong></span>
         </div>
       </div>
     </div>
 
     <div class="flex flex-col items-end gap-2 max-w-xs">
-      <div class="flex items-center gap-1.5 pointer-events-auto">
+      <div class="flex items-center gap-1.5 pointer-events-auto flex-wrap justify-end">
+        <select id="sel-quality" title="Graphics Preset"
+          class="glass-panel px-2.5 py-2 rounded-xl border border-white/20 text-xs font-bold text-amber-200 focus:outline-none">
+          <option value="ultra" selected>Ultra PBR</option>
+          <option value="balanced">Balanced</option>
+          <option value="lite">Lite 60FPS</option>
+        </select>
         <button id="btn-breath" title="Fire Breath (Space)"
           class="glass-panel px-3 py-2 rounded-xl border border-cyan-300/40 hover:border-cyan-200 text-xs font-extrabold text-cyan-200 flex items-center gap-1.5 transition">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
@@ -113,21 +114,20 @@
         <div id="director-text" class="text-xs text-white font-semibold mt-0.5 leading-snug"></div>
         <div id="director-effect" class="text-[10px] text-amber-300 font-bold mt-0.5"></div>
       </div>
-
       <div id="callout-toast" class="hidden pop-in px-3.5 py-1 rounded-full bg-gradient-to-r from-cyan-300 to-amber-300 text-slate-950 text-[11px] font-black tracking-wide shadow-lg"></div>
     </div>
   </div>
 
   <!-- Start Screen -->
-  <div id="start-overlay" class="fixed inset-0 flex items-center justify-center bg-gradient-to-t from-slate-950/75 via-indigo-950/20 to-transparent z-30 p-4">
+  <div id="start-overlay" class="fixed inset-0 flex items-center justify-center bg-gradient-to-t from-slate-950/70 via-slate-950/15 to-transparent z-30 p-4">
     <div class="glass-panel border border-amber-300/35 rounded-3xl p-6 sm:p-7 max-w-md w-full text-center space-y-5">
       <div>
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-500/20 border border-fuchsia-300/35 text-fuchsia-200 text-[10px] font-extrabold uppercase tracking-[0.18em] mb-2.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-cyan-300"></span>
-          Three.js PBR • Gemini Event Director
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/35 text-emerald-200 text-[10px] font-extrabold uppercase tracking-[0.18em] mb-2.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
+          Mythic PBR • Rivers, Forests &amp; Gemini Director
         </div>
         <h1 class="font-fantasy text-4xl sm:text-5xl font-black tracking-wide gold-title">GLYDE AETHER</h1>
-        <p class="text-xs text-slate-200/90 mt-1.5">Soar past floating ruins, thread rift rings, and unleash dragon fire across shifting skies.</p>
+        <p class="text-xs text-slate-200/90 mt-1.5">Carve above rushing rivers and pine ridges, thread rift rings, and unleash aether fire.</p>
       </div>
 
       <div class="grid grid-cols-2 gap-2 text-left bg-slate-950/55 rounded-2xl p-3.5 border border-white/10 text-[11px] text-slate-200">
@@ -192,25 +192,28 @@
 
     const BIOMES = [
       {
-        name: 'Sunlit Rift',
-        fog: 0x7dd3fc, fogD: 0.0052,
-        riftA: 0x9333ea, riftB: 0xec4899, skyTop: 0x1d4ed8, skyMid: 0x7dd3fc,
-        sun: 0xfffbeb, sunInt: 2.5, hemiSky: 0xe0f2fe, hemiGround: 0x166534, hemiInt: 1.35,
-        cliff: 0x1e6f5c, ring: 0x22d3ee, core: 0x38bdf8
+        name: 'Jade Peaks',
+        fog: 0x67b8c9, fogD: 0.0046,
+        skyTop: 0x163a5f, skyMid: 0x99d5e3, riftA: 0x8b5cf6, riftB: 0xec4899,
+        sun: 0xfff3d6, sunInt: 2.8, hemiSky: 0xdff6ff, hemiGround: 0x1d4d3b, hemiInt: 1.45,
+        riverDeep: 0x0b4f6c, riverFoam: 0xcffafe, pineColor: 0x14532d,
+        cliff: 0x26463e, ring: 0x22d3ee, core: 0x38bdf8
       },
       {
-        name: 'Violet Vortex',
-        fog: 0x6d28d9, fogD: 0.0062,
-        riftA: 0xc026d3, riftB: 0x38bdf8, skyTop: 0x2e1065, skyMid: 0x7e22ce,
-        sun: 0xfde68a, sunInt: 2.2, hemiSky: 0xe9d5ff, hemiGround: 0x1e1b4b, hemiInt: 1.25,
-        cliff: 0x312e81, ring: 0xf472b6, core: 0xe879f9
+        name: 'Crimson Mist',
+        fog: 0x7c3aed, fogD: 0.0054,
+        skyTop: 0x241047, skyMid: 0xc084fc, riftA: 0xf97316, riftB: 0x22d3ee,
+        sun: 0xfde68a, sunInt: 2.5, hemiSky: 0xf3e8ff, hemiGround: 0x2e1065, hemiInt: 1.35,
+        riverDeep: 0x2e1065, riverFoam: 0xf5d0fe, pineColor: 0x312e81,
+        cliff: 0x3b235a, ring: 0xfbbf24, core: 0xf472b6
       },
       {
-        name: 'Golden Citadel',
-        fog: 0xf59e0b, fogD: 0.0056,
-        riftA: 0xd97706, riftB: 0x22d3ee, skyTop: 0x0f766e, skyMid: 0xfcd34d,
-        sun: 0xfef9c3, sunInt: 2.6, hemiSky: 0xfef3c7, hemiGround: 0x3f6212, hemiInt: 1.4,
-        cliff: 0x4d7c0f, ring: 0xfef08a, core: 0x22d3ee
+        name: 'Golden Gorge',
+        fog: 0xd97706, fogD: 0.005,
+        skyTop: 0x115e59, skyMid: 0xfde68a, riftA: 0xea580c, riftB: 0x38bdf8,
+        sun: 0xfef9c3, sunInt: 3.0, hemiSky: 0xfef3c7, hemiGround: 0x365314, hemiInt: 1.5,
+        riverDeep: 0x115e59, riverFoam: 0xfef9c3, pineColor: 0x3f6212,
+        cliff: 0x4b3b2a, ring: 0x67e8f9, core: 0xfacc15
       }
     ];
 
@@ -218,22 +221,93 @@
     if (savedName) document.getElementById('player-name').value = savedName;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.18;
     document.body.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(BIOMES[0].fog, BIOMES[0].fogD);
 
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 340);
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 420);
     camera.position.set(0, 6.2, 13.5);
 
-    // Custom sky dome with swirling rift shader
+    // Procedural PBR textures (Albedo + Bump + Roughness)
+    function makeDragonScaleMaps() {
+      const w = 512, h = 512;
+      const cCol = document.createElement('canvas'); cCol.width = w; cCol.height = h;
+      const cBump = document.createElement('canvas'); cBump.width = w; cBump.height = h;
+      const ctxC = cCol.getContext('2d'), ctxB = cBump.getContext('2d');
+      ctxC.fillStyle = '#b45309'; ctxC.fillRect(0, 0, w, h);
+      ctxB.fillStyle = '#181818'; ctxB.fillRect(0, 0, w, h);
+      const stepY = 24, stepX = 26;
+      for (let y = 0; y <= h + stepY; y += stepY) {
+        const row = Math.floor(y / stepY);
+        const offset = (row % 2) * (stepX * 0.5);
+        for (let x = -stepX; x <= w + stepX; x += stepX) {
+          const cx = x + offset;
+          const gC = ctxC.createRadialGradient(cx, y - 4, 2, cx, y, 18);
+          gC.addColorStop(0, '#fef08a');
+          gC.addColorStop(0.5, '#f59e0b');
+          gC.addColorStop(0.88, '#92400e');
+          gC.addColorStop(1, '#451a03');
+          ctxC.fillStyle = gC;
+          ctxC.beginPath(); ctxC.ellipse(cx, y, 14, 16, 0, 0, Math.PI * 2); ctxC.fill();
+
+          const gB = ctxB.createRadialGradient(cx, y - 3, 2, cx, y, 16);
+          gB.addColorStop(0, '#ffffff');
+          gB.addColorStop(0.75, '#777777');
+          gB.addColorStop(1, '#111111');
+          ctxB.fillStyle = gB;
+          ctxB.beginPath(); ctxB.ellipse(cx, y, 13, 15, 0, 0, Math.PI * 2); ctxB.fill();
+        }
+      }
+      const map = new THREE.CanvasTexture(cCol); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(4, 4); map.colorSpace = THREE.SRGBColorSpace;
+      const bumpMap = new THREE.CanvasTexture(cBump); bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping; bumpMap.repeat.set(4, 4);
+      return { map, bumpMap };
+    }
+
+    function makeRockMaps() {
+      const w = 512, h = 512;
+      const cCol = document.createElement('canvas'); cCol.width = w; cCol.height = h;
+      const cBump = document.createElement('canvas'); cBump.width = w; cBump.height = h;
+      const ctxC = cCol.getContext('2d'), ctxB = cBump.getContext('2d');
+      ctxC.fillStyle = '#475569'; ctxC.fillRect(0, 0, w, h);
+      ctxB.fillStyle = '#707070'; ctxB.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2400; i++) {
+        const x = Math.random() * w, y = Math.random() * h;
+        const rw = 6 + Math.random() * 28, rh = 3 + Math.random() * 14;
+        const v = Math.floor(Math.random() * 255);
+        ctxB.fillStyle = `rgb(${v},${v},${v})`;
+        ctxB.fillRect(x, y, rw, rh);
+        ctxC.fillStyle = i % 5 === 0 ? 'rgba(134, 239, 172, 0.14)' : 'rgba(15, 23, 42, 0.22)';
+        ctxC.fillRect(x, y, rw, rh);
+      }
+      const map = new THREE.CanvasTexture(cCol); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(3, 3); map.colorSpace = THREE.SRGBColorSpace;
+      const bumpMap = new THREE.CanvasTexture(cBump); bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping; bumpMap.repeat.set(3, 3);
+      return { map, bumpMap };
+    }
+
+    function makeWingTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 512, 512);
+      g.addColorStop(0, '#fef9c3'); g.addColorStop(0.55, '#f59e0b'); g.addColorStop(1, '#78350f');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = 'rgba(120, 53, 15, 0.42)'; ctx.lineWidth = 4;
+      for (let i = 1; i < 8; i++) {
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(220, i * 48, 512, i * 74); ctx.stroke();
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+
+    const scaleMaps = makeDragonScaleMaps();
+    const rockMaps = makeRockMaps();
+    const wingTex = makeWingTexture();
+
+    // Sky Dome with swirling Wukong/Glyde rift
     const skyUniforms = {
       uTime: { value: 0 },
       uTop: { value: new THREE.Color(BIOMES[0].skyTop) },
@@ -242,32 +316,20 @@
       uRiftB: { value: new THREE.Color(BIOMES[0].riftB) }
     };
     const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(260, 32, 24),
+      new THREE.SphereGeometry(320, 36, 24),
       new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-        uniforms: skyUniforms,
-        vertexShader: `
-          varying vec3 vDir;
-          void main() {
-            vDir = normalize(position);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
+        side: THREE.BackSide, depthWrite: false, uniforms: skyUniforms,
+        vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
         fragmentShader: `
-          uniform float uTime;
-          uniform vec3 uTop, uMid, uRiftA, uRiftB;
-          varying vec3 vDir;
-          void main() {
+          uniform float uTime; uniform vec3 uTop, uMid, uRiftA, uRiftB; varying vec3 vDir;
+          void main(){
             float h = clamp(vDir.y * 0.5 + 0.5, 0.0, 1.0);
-            vec3 col = mix(uMid, uTop, smoothstep(0.45, 0.95, h));
-            vec2 riftUv = (vDir.xy - vec2(-0.42, 0.34)) * 3.2;
-            float angle = atan(riftUv.y, riftUv.x);
-            float dist = length(riftUv);
-            float swirl = sin(dist * 10.0 - uTime * 2.4 + angle * 3.0) * 0.5 + 0.5;
-            float mask = smoothstep(1.35, 0.12, dist) * smoothstep(-0.2, 0.5, vDir.z * -1.0);
-            vec3 vortex = mix(uRiftA, uRiftB, swirl);
-            col = mix(col, vortex, mask * 0.72);
+            vec3 col = mix(uMid, uTop, smoothstep(0.48, 0.94, h));
+            vec2 rv = (vDir.xy - vec2(-0.42, 0.33)) * 3.1;
+            float ang = atan(rv.y, rv.x), d = length(rv);
+            float swirl = sin(d * 11.0 - uTime * 2.3 + ang * 3.0) * 0.5 + 0.5;
+            float mask = smoothstep(1.38, 0.1, d) * smoothstep(-0.2, 0.5, -vDir.z);
+            col = mix(col, mix(uRiftA, uRiftB, swirl), mask * 0.74);
             gl_FragColor = vec4(col, 1.0);
           }
         `
@@ -275,117 +337,164 @@
     );
     scene.add(skyDome);
 
+    // Lighting
     const hemi = new THREE.HemisphereLight(BIOMES[0].hemiSky, BIOMES[0].hemiGround, BIOMES[0].hemiInt);
     scene.add(hemi);
-
     const sun = new THREE.DirectionalLight(BIOMES[0].sun, BIOMES[0].sunInt);
-    sun.position.set(22, 34, 18);
+    sun.position.set(28, 42, 22);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.near = 5; sun.shadow.camera.far = 140;
+    sun.shadow.camera.left = -45; sun.shadow.camera.right = 45;
+    sun.shadow.camera.top = 45; sun.shadow.camera.bottom = -45;
     scene.add(sun);
-
-    const rimLight = new THREE.PointLight(0x22d3ee, 2.4, 18);
+    const rimLight = new THREE.PointLight(0x22d3ee, 2.8, 20);
     scene.add(rimLight);
 
-    // Procedural scale & membrane textures
-    function makeScaleTex() {
-      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#eab308'; ctx.fillRect(0, 0, 256, 256);
-      for (let y = 0; y < 256; y += 22) {
-        for (let x = 0; x < 256; x += 24) {
-          const ox = (y / 22) % 2 === 0 ? 0 : 12;
-          const g = ctx.createRadialGradient(x + ox, y, 2, x + ox, y, 15);
-          g.addColorStop(0, '#fef08a');
-          g.addColorStop(0.65, '#d97706');
-          g.addColorStop(1, '#78350f');
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(x + ox, y, 13, 0, Math.PI * 2); ctx.fill();
+    // Animated River Shader below the flight corridor
+    const riverUniforms = {
+      uTime: { value: 0 },
+      uDeep: { value: new THREE.Color(BIOMES[0].riverDeep) },
+      uFoam: { value: new THREE.Color(BIOMES[0].riverFoam) }
+    };
+    const riverMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(42, 420, 32, 64),
+      new THREE.ShaderMaterial({
+        uniforms: riverUniforms,
+        vertexShader: `
+          uniform float uTime; varying vec2 vUv; varying float vWave;
+          void main(){
+            vUv = uv;
+            vec3 p = position;
+            float w = sin(p.y * 0.12 + uTime * 3.8) * 0.45 + cos(p.x * 0.25 - uTime * 2.2) * 0.25;
+            p.z += w; vWave = w;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime; uniform vec3 uDeep, uFoam; varying vec2 vUv; varying float vWave;
+          void main(){
+            float flow = sin(vUv.y * 90.0 + uTime * 6.5 + vWave * 6.0) * 0.5 + 0.5;
+            float bank = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
+            float foamMask = smoothstep(0.72, 0.98, flow) * 0.55 + (1.0 - bank) * 0.45;
+            vec3 col = mix(uDeep, uFoam, clamp(foamMask, 0.0, 1.0));
+            gl_FragColor = vec4(col, 0.92);
+          }
+        `,
+        transparent: true
+      })
+    );
+    riverMesh.rotation.x = -Math.PI / 2;
+    riverMesh.position.set(0, -14.5, -155);
+    scene.add(riverMesh);
+
+    // Mountain Ridge Terrain + Instanced Pine Forests
+    const cliffMat = new THREE.MeshStandardMaterial({
+      map: rockMaps.map, bumpMap: rockMaps.bumpMap, bumpScale: 0.9,
+      color: BIOMES[0].cliff, roughness: 0.9, metalness: 0.08, flatShading: true
+    });
+    const terrainChunks = [];
+    const pineGeo = new THREE.ConeGeometry(1.7, 6.8, 6);
+    const pineMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].pineColor, roughness: 0.85, flatShading: true });
+    let pineInstanced = null;
+
+    function buildTerrainAndForest(treeCount = 460) {
+      terrainChunks.forEach(c => scene.remove(c));
+      terrainChunks.length = 0;
+      if (pineInstanced) scene.remove(pineInstanced);
+
+      const treeTransforms = [];
+      for (let i = 0; i < 6; i++) {
+        const geo = new THREE.PlaneGeometry(240, 82, 36, 14);
+        geo.rotateX(-Math.PI / 2);
+        const pos = geo.attributes.position;
+        for (let k = 0; k < pos.count; k++) {
+          const x = pos.getX(k), z = pos.getZ(k);
+          const distFromRiver = Math.max(0, Math.abs(x) - 21);
+          const ridge = Math.pow(distFromRiver / 32, 1.18) * (18 + Math.sin(x * 0.09 + i) * 9 + Math.cos(z * 0.07) * 7);
+          pos.setY(k, -15.5 + ridge);
+          if (treeTransforms.length < treeCount && distFromRiver > 3 && distFromRiver < 58 && Math.random() < 0.09) {
+            treeTransforms.push({ x, y: -15.5 + ridge + 2.2, z: z - i * 74 - 110 });
+          }
         }
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, cliffMat);
+        mesh.position.set(0, 0, -i * 74 - 110);
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+        terrainChunks.push(mesh);
       }
-      const t = new THREE.CanvasTexture(c);
-      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
-      t.colorSpace = THREE.SRGBColorSpace;
-      return t;
+
+      pineInstanced = new THREE.InstancedMesh(pineGeo, pineMat, Math.max(1, treeTransforms.length));
+      const dummy = new THREE.Object3D();
+      treeTransforms.forEach((t, idx) => {
+        dummy.position.set(t.x, t.y, t.z);
+        const s = 0.75 + (idx % 5) * 0.22;
+        dummy.scale.set(s, s * (0.9 + (idx % 3) * 0.2), s);
+        dummy.updateMatrix();
+        pineInstanced.setMatrixAt(idx, dummy.matrix);
+      });
+      pineInstanced.instanceMatrix.needsUpdate = true;
+      scene.add(pineInstanced);
     }
+    buildTerrainAndForest(460);
 
-    function makeWingMemTex() {
-      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-      const ctx = c.getContext('2d');
-      const g = ctx.createLinearGradient(0, 0, 256, 256);
-      g.addColorStop(0, '#fef08a'); g.addColorStop(0.55, '#f59e0b'); g.addColorStop(1, '#b45309');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
-      ctx.strokeStyle = 'rgba(120, 53, 15, 0.35)'; ctx.lineWidth = 3;
-      for (let i = 1; i < 6; i++) {
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(256, i * 48); ctx.stroke();
-      }
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-    }
-
-    const scaleTex = makeScaleTex();
-    const wingTex = makeWingMemTex();
-
-    // Glyde-inspired Golden Dragon Rig
-    function createGlydeDragon() {
+    // Sculpted PBR Dragon Rig
+    function createDragon() {
       const root = new THREE.Group();
-      const goldMat = new THREE.MeshStandardMaterial({ map: scaleTex, color: 0xfbbf24, roughness: 0.34, metalness: 0.22 });
-      const bellyMat = new THREE.MeshStandardMaterial({ color: 0xe7dcc8, roughness: 0.62, metalness: 0.08 });
-      const hornMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.15 });
-      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x06b6d4, emissiveIntensity: 1.5, roughness: 0.1 });
+      const scaleMat = new THREE.MeshStandardMaterial({
+        map: scaleMaps.map, bumpMap: scaleMaps.bumpMap, bumpScale: 0.45,
+        color: 0xfbbf24, roughness: 0.34, metalness: 0.24
+      });
+      const chestMat = new THREE.MeshStandardMaterial({ color: 0xe7dcc8, bumpMap: scaleMaps.bumpMap, bumpScale: 0.2, roughness: 0.62 });
+      const hornMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.14 });
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x06b6d4, emissiveIntensity: 1.7, roughness: 0.1 });
       const wingMat = new THREE.MeshStandardMaterial({ map: wingTex, side: THREE.DoubleSide, roughness: 0.42, transparent: true, opacity: 0.94 });
 
-      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.68, 2.3, 8, 14), goldMat);
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.72, 2.3, 10, 16), scaleMat);
       torso.rotation.x = Math.PI / 2; torso.castShadow = true;
       root.add(torso);
 
-      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.42, 2.2), bellyMat);
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.44, 2.25), chestMat);
       chest.position.set(0, -0.45, -0.1);
       root.add(chest);
 
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.56, 1.35, 10), goldMat);
-      neck.position.set(0, 0.52, -1.38); neck.rotation.x = -0.62;
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.58, 1.4, 12), scaleMat);
+      neck.position.set(0, 0.55, -1.42); neck.rotation.x = -0.62; neck.castShadow = true;
       root.add(neck);
 
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.62, 1.25), goldMat);
-      head.position.set(0, 1.02, -2.18); head.rotation.x = 0.08;
-      const snout = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.92, 6), goldMat);
-      snout.rotation.x = -Math.PI / 2; snout.position.set(0, 0.94, -3.02);
-      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.18, 0.5), hornMat);
-      brow.position.set(0, 1.3, -2.35);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.64, 1.28), scaleMat);
+      head.position.set(0, 1.06, -2.22); head.castShadow = true;
+      const snout = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.95, 7), scaleMat);
+      snout.rotation.x = -Math.PI / 2; snout.position.set(0, 0.98, -3.08);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.18, 0.52), hornMat);
+      brow.position.set(0, 1.35, -2.38);
 
-      const hL = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.95, 7), hornMat);
-      hL.position.set(-0.26, 1.56, -1.78); hL.rotation.x = 0.85; hL.rotation.z = 0.18;
-      const hR = hL.clone(); hR.position.x = 0.26; hR.rotation.z = -0.18;
+      const hL = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.02, 7), hornMat);
+      hL.position.set(-0.28, 1.62, -1.8); hL.rotation.set(0.85, 0, 0.18);
+      const hR = hL.clone(); hR.position.x = 0.28; hR.rotation.z = -0.18;
 
-      const eL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), eyeMat); eL.position.set(-0.37, 1.08, -2.42);
-      const eR = eL.clone(); eR.position.x = 0.37;
+      const eL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), eyeMat); eL.position.set(-0.39, 1.12, -2.46);
+      const eR = eL.clone(); eR.position.x = 0.39;
       root.add(head, snout, brow, hL, hR, eL, eR);
 
-      // Spines along back
       for (let i = 0; i < 6; i++) {
-        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.45, 5), hornMat);
-        sp.position.set(0, 0.72 - i * 0.04, -0.9 + i * 0.42);
-        sp.rotation.x = -0.35;
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.48, 6), hornMat);
+        sp.position.set(0, 0.76 - i * 0.04, -0.92 + i * 0.44); sp.rotation.x = -0.35;
         root.add(sp);
       }
 
       const mkWing = (side) => {
         const pivot = new THREE.Group();
-        pivot.position.set(side * 0.55, 0.35, -0.55);
-        const spar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 4.1, 8), goldMat);
-        spar.rotation.z = -side * Math.PI / 2;
-        spar.position.set(side * 2.0, 0, -0.15);
-
+        pivot.position.set(side * 0.58, 0.36, -0.58);
+        const spar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.15, 4.2, 8), scaleMat);
+        spar.rotation.z = -side * Math.PI / 2; spar.position.set(side * 2.05, 0, -0.15);
         const shape = new THREE.Shape();
-        shape.moveTo(0, 0);
-        shape.lineTo(side * 4.0, -0.2);
-        shape.lineTo(side * 3.2, -2.1);
-        shape.lineTo(side * 1.6, -1.55);
-        shape.lineTo(0, -1.95);
-        shape.closePath();
-        const geo = new THREE.ShapeGeometry(shape);
-        geo.rotateX(-Math.PI / 2);
-        pivot.add(spar, new THREE.Mesh(geo, wingMat));
+        shape.moveTo(0, 0); shape.lineTo(side * 4.1, -0.2); shape.lineTo(side * 3.25, -2.15);
+        shape.lineTo(side * 1.65, -1.55); shape.lineTo(0, -1.98); shape.closePath();
+        const geo = new THREE.ShapeGeometry(shape); geo.rotateX(-Math.PI / 2);
+        const mem = new THREE.Mesh(geo, wingMat); mem.castShadow = true;
+        pivot.add(spar, mem);
         return pivot;
       };
       const wL = mkWing(-1), wR = mkWing(1);
@@ -393,24 +502,23 @@
 
       const tailPivot = new THREE.Group();
       tailPivot.position.set(0, 0.05, 1.55);
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.46, 3.3, 8), goldMat);
-      tail.rotation.x = Math.PI / 2; tail.position.z = 1.55;
-      const fin = new THREE.Mesh(new THREE.ConeGeometry(0.68, 0.9, 4), wingMat);
-      fin.rotation.x = Math.PI / 2; fin.position.z = 3.25;
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.48, 3.4, 8), scaleMat);
+      tail.rotation.x = Math.PI / 2; tail.position.z = 1.6;
+      const fin = new THREE.Mesh(new THREE.ConeGeometry(0.7, 0.95, 4), wingMat);
+      fin.rotation.x = Math.PI / 2; fin.position.z = 3.35;
       tailPivot.add(tail, fin);
       root.add(tailPivot);
 
       scene.add(root);
-      return { root, wL, wR, tailPivot, eyeMat };
+      return { root, wL, wR, tailPivot };
     }
-    const dragon = createGlydeDragon();
+    const dragon = createDragon();
 
-    // Shared World Materials
-    const cliffMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].cliff, roughness: 0.92, flatShading: true });
-    const ruinMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85, metalness: 0.1 });
-    const ringMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].ring, emissive: BIOMES[0].ring, emissiveIntensity: 0.85, metalness: 0.65, roughness: 0.2 });
-    const orbMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].core, emissive: BIOMES[0].core, emissiveIntensity: 1.1, roughness: 0.15 });
-    const foeMat = new THREE.MeshStandardMaterial({ color: 0x312e81, emissive: 0xe879f9, emissiveIntensity: 0.55, roughness: 0.35 });
+    // Shared gameplay materials
+    const pillarMat = new THREE.MeshStandardMaterial({ map: rockMaps.map, bumpMap: rockMaps.bumpMap, bumpScale: 0.8, color: BIOMES[0].cliff, roughness: 0.9, flatShading: true });
+    const ringMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].ring, emissive: BIOMES[0].ring, emissiveIntensity: 0.9, metalness: 0.65, roughness: 0.2 });
+    const orbMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].core, emissive: BIOMES[0].core, emissiveIntensity: 1.15, roughness: 0.15 });
+    const foeMat = new THREE.MeshStandardMaterial({ color: 0x312e81, emissive: 0xe879f9, emissiveIntensity: 0.6, roughness: 0.35 });
     const breathMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
 
     // Audio
@@ -432,23 +540,28 @@
     let state = 'title', playerName = 'Rider';
     let px = 0, py = 4.2, vx = 0, vy = 0;
     let speed = 32, boostTimer = 0, score = 0, dist = 0, rings = 0, combo = 0, breath = 100;
-    let biomeIdx = 0, spawnTimer = 0, directorTimer = 22, tNow = 0;
+    let biomeIdx = 0, spawnTimer = 0, directorTimer = 22, tNow = 0, fpsAccum = 0, fpsFrames = 0;
     const keys = {};
     const obstacles = [], ringObjs = [], orbs = [], foes = [], breaths = [], particles = [];
 
-    // Background floating islands for depth
-    const islands = [];
-    for (let i = 0; i < 12; i++) {
-      const g = new THREE.Group();
-      const rock = new THREE.Mesh(new THREE.ConeGeometry(5 + Math.random() * 6, 14 + Math.random() * 14, 6), cliffMat);
-      rock.rotation.x = Math.PI;
-      const arch = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.5, 1.2), ruinMat);
-      arch.position.set(0, 8.5, 0);
-      g.add(rock, arch);
-      const side = i % 2 === 0 ? -1 : 1;
-      g.position.set(side * (28 + Math.random() * 34), -6 + Math.random() * 18, -i * 28 - 20);
-      scene.add(g); islands.push(g);
+    function applyQualityPreset(mode) {
+      if (mode === 'ultra') {
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        sun.shadow.mapSize.set(2048, 2048);
+        buildTerrainAndForest(460);
+      } else if (mode === 'balanced') {
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        sun.shadow.mapSize.set(1024, 1024);
+        buildTerrainAndForest(240);
+      } else {
+        renderer.setPixelRatio(1);
+        sun.shadow.mapSize.set(512, 512);
+        buildTerrainAndForest(100);
+      }
+      renderer.setSize(window.innerWidth, window.innerHeight);
     }
+    document.getElementById('sel-quality').addEventListener('change', (e) => applyQualityPreset(e.target.value));
+    applyQualityPreset('ultra');
 
     function showToast(msg) {
       const el = document.getElementById('callout-toast');
@@ -471,40 +584,34 @@
     }
 
     function spawnChunk() {
-      const z = -175;
+      const z = -185;
       for (let i = 0; i < 2; i++) {
-        const h = 22 + Math.random() * 20;
+        const h = 24 + Math.random() * 20;
         const r = 2.4 + Math.random() * 2.1;
-        const mesh = new THREE.Mesh(new THREE.ConeGeometry(r * 1.15, h, 6), cliffMat);
-        const x = (Math.random() - 0.5) * 34;
+        const mesh = new THREE.Mesh(new THREE.ConeGeometry(r * 1.15, h, 7), pillarMat);
+        mesh.castShadow = true;
+        const x = (Math.random() - 0.5) * 32;
         const y = -4 + Math.random() * 14;
         mesh.position.set(x, y, z - i * 12);
         scene.add(mesh);
         obstacles.push({ mesh, x, y, z: z - i * 12, r: r * 0.9, halfH: h * 0.48 });
       }
-      if (Math.random() < 0.8) {
-        const rx = (Math.random() - 0.5) * 18;
-        const ry = 1.5 + Math.random() * 10;
+      if (Math.random() < 0.82) {
+        const rx = (Math.random() - 0.5) * 18, ry = 1.5 + Math.random() * 10;
         const mesh = new THREE.Mesh(new THREE.TorusGeometry(3.3, 0.34, 12, 28), ringMat);
-        mesh.position.set(rx, ry, z - 8);
-        scene.add(mesh);
+        mesh.position.set(rx, ry, z - 8); scene.add(mesh);
         ringObjs.push({ mesh, x: rx, y: ry, z: z - 8, hit: false });
       }
       if (Math.random() < 0.85) {
-        const ox = (Math.random() - 0.5) * 20;
-        const oy = 1.5 + Math.random() * 11;
+        const ox = (Math.random() - 0.5) * 20, oy = 1.5 + Math.random() * 11;
         const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.82, 1), orbMat);
-        mesh.position.set(ox, oy, z - 18);
-        scene.add(mesh);
+        mesh.position.set(ox, oy, z - 18); scene.add(mesh);
         orbs.push({ mesh, x: ox, y: oy, z: z - 18, hit: false });
       }
       if (Math.random() < 0.58) {
-        const fx = (Math.random() - 0.5) * 20;
-        const fy = 2 + Math.random() * 10;
+        const fx = (Math.random() - 0.5) * 20, fy = 2 + Math.random() * 10;
         const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 0), foeMat);
-        mesh.scale.set(1.6, 0.72, 1.1);
-        mesh.position.set(fx, fy, z - 26);
-        scene.add(mesh);
+        mesh.scale.set(1.6, 0.72, 1.1); mesh.position.set(fx, fy, z - 26); scene.add(mesh);
         foes.push({ mesh, x: fx, y: fy, z: z - 26, alive: true });
       }
     }
@@ -513,8 +620,7 @@
       if (state !== 'playing' || breath < 18) return;
       breath = Math.max(0, breath - 18);
       const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.58, 12, 12), breathMat);
-      mesh.position.set(px, py + 0.8, -3.4);
-      scene.add(mesh);
+      mesh.position.set(px, py + 0.8, -3.4); scene.add(mesh);
       breaths.push({ mesh, x: px, y: py + 0.8, z: -3.4, life: 2.2 });
       tone(520, 0.14, 'triangle', 0.08, 1120);
     }
@@ -522,14 +628,14 @@
     function applyBiome(idx) {
       biomeIdx = idx % BIOMES.length;
       const b = BIOMES[biomeIdx];
-      skyUniforms.uTop.value.setHex(b.skyTop);
-      skyUniforms.uMid.value.setHex(b.skyMid);
-      skyUniforms.uRiftA.value.setHex(b.riftA);
-      skyUniforms.uRiftB.value.setHex(b.riftB);
+      skyUniforms.uTop.value.setHex(b.skyTop); skyUniforms.uMid.value.setHex(b.skyMid);
+      skyUniforms.uRiftA.value.setHex(b.riftA); skyUniforms.uRiftB.value.setHex(b.riftB);
+      riverUniforms.uDeep.value.setHex(b.riverDeep); riverUniforms.uFoam.value.setHex(b.riverFoam);
+      pineMat.color.setHex(b.pineColor);
       scene.fog.color.setHex(b.fog); scene.fog.density = b.fogD;
       hemi.color.setHex(b.hemiSky); hemi.groundColor.setHex(b.hemiGround); hemi.intensity = b.hemiInt;
       sun.color.setHex(b.sun); sun.intensity = b.sunInt;
-      cliffMat.color.setHex(b.cliff);
+      cliffMat.color.setHex(b.cliff); pillarMat.color.setHex(b.cliff);
       ringMat.color.setHex(b.ring); ringMat.emissive.setHex(b.ring);
       orbMat.color.setHex(b.core); orbMat.emissive.setHex(b.core);
       document.getElementById('hud-biome').textContent = b.name;
@@ -545,14 +651,13 @@
           body: JSON.stringify({ biome: BIOMES[biomeIdx].name, day: Math.max(1, Math.floor(dist / 150) + 1), hp: Math.round(breath) })
         });
         const data = await res.json();
-        text.textContent = data.title || data.event || data.narrative || 'Rift currents warped the sky!';
+        text.textContent = data.title || data.event || data.narrative || 'Rift currents warped the valley!';
       } catch (_) {
-        text.textContent = manual ? 'Aether rift invoked!' : 'Crosswinds rising ahead!';
+        text.textContent = manual ? 'Aether rift invoked!' : 'Valley mist rising ahead!';
       }
       applyBiome(biomeIdx + 1);
-      breath = Math.min(100, breath + 35);
-      boostTimer = Math.max(boostTimer, 2.2);
-      effect.textContent = 'Effect: +35% Breath & Rift Surge';
+      breath = Math.min(100, breath + 35); boostTimer = Math.max(boostTimer, 2.2);
+      effect.textContent = 'Effect: +35% Breath & Thermal Surge';
       banner.classList.remove('hidden');
       clearTimeout(triggerDirector._t);
       triggerDirector._t = setTimeout(() => banner.classList.add('hidden'), 4800);
@@ -572,7 +677,7 @@
       document.getElementById('pause-overlay').classList.add('hidden');
       document.getElementById('hud').classList.remove('hidden');
       state = 'playing';
-      showToast('SOAR INTO THE RIFT!');
+      showToast('SOAR ABOVE THE VALLEY!');
     }
 
     function setPaused(p) {
@@ -647,13 +752,20 @@
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now; tNow += dt;
       skyUniforms.uTime.value = tNow;
+      riverUniforms.uTime.value = tNow;
+
+      fpsAccum += dt; fpsFrames++;
+      if (fpsAccum >= 0.5) {
+        document.getElementById('hud-fps').textContent = Math.round(fpsFrames / fpsAccum);
+        fpsAccum = 0; fpsFrames = 0;
+      }
 
       const flap = Math.sin(tNow * (boostTimer > 0 ? 15 : 9.8)) * 0.58;
       dragon.wL.rotation.z = -flap; dragon.wR.rotation.z = flap;
       dragon.tailPivot.rotation.y = Math.sin(tNow * 6.2) * 0.28;
 
       if (state === 'title') {
-        dragon.root.position.set(2.8, 2.2 + Math.sin(tNow * 1.9) * 0.55, 1.5);
+        dragon.root.position.set(2.4, 2.2 + Math.sin(tNow * 1.9) * 0.55, 1.5);
         dragon.root.rotation.set(0.06, -0.32, Math.sin(tNow * 1.2) * 0.1);
         rimLight.position.set(dragon.root.position.x, dragon.root.position.y + 1.5, dragon.root.position.z - 2.5);
         camera.position.set(Math.sin(tNow * 0.28) * 2.4, 4.8, 12.2);
@@ -683,9 +795,14 @@
         score += dz * 1.4 * mult;
         breath = Math.min(100, breath + dt * 6.5);
 
-        for (const isl of islands) {
-          isl.position.z += dz * 0.65;
-          if (isl.position.z > 40) isl.position.z -= 336;
+        // Recycle valley ridges & pine forest
+        for (const c of terrainChunks) {
+          c.position.z += dz;
+          if (c.position.z > 95) c.position.z -= 444;
+        }
+        if (pineInstanced) {
+          pineInstanced.position.z += dz;
+          if (pineInstanced.position.z > 180) pineInstanced.position.z -= 260;
         }
 
         spawnTimer -= dt;
@@ -737,7 +854,7 @@
         }
         for (let i = foes.length - 1; i >= 0; i--) { if (!foes[i].alive || foes[i].z > 24) { scene.remove(foes[i].mesh); foes.splice(i, 1); } }
 
-        const targetFov = boostTimer > 0 ? 74 : 60;
+        const targetFov = boostTimer > 0 ? 74 : 58;
         camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
         camera.updateProjectionMatrix();
         camera.position.x += (px * 0.65 - camera.position.x) * Math.min(1, dt * 6);
