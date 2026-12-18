@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>AETHER WYRM 3D - Dragon Flight</title>
+  <title>AETHER WYRM — 3D Sky Dragon Flight</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script type="importmap">
     {
@@ -13,135 +16,172 @@
     }
   </script>
   <style>
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; touch-action: none; background: #0c0a09; }
+    :root {
+      --gold: #fbbf24;
+      --amber: #d97706;
+      --cyan: #22d3ee;
+      --rift: #a855f7;
+    }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; touch-action: none; background: #0b1628;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
     canvas { display: block; width: 100vw; height: 100vh; }
-    .hud-glass { background: rgba(12, 10, 18, 0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-    @keyframes toastIn { from { transform: translateY(-14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-    .toast-in { animation: toastIn 0.25s ease-out; }
+    .font-fantasy { font-family: 'Cinzel', Georgia, serif; }
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(13, 23, 42, 0.76), rgba(26, 16, 48, 0.66));
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 14px 36px rgba(2, 6, 23, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    .gold-title {
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 52%, #b45309 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 4px 14px rgba(245, 158, 11, 0.35));
+    }
+    @keyframes popIn {
+      from { transform: translateY(-10px) scale(0.97); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .pop-in { animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
   </style>
 </head>
-<body class="text-slate-100 font-sans select-none">
+<body class="text-slate-100 select-none">
 
   <!-- HUD -->
-  <div id="hud" class="hidden fixed inset-x-0 top-0 p-3 sm:p-4 flex items-start justify-between pointer-events-none z-10 gap-2">
-    <div class="space-y-2">
-      <div class="hud-glass flex items-center gap-3 px-3.5 py-2 rounded-2xl border border-amber-400/25 shadow-2xl">
+  <div id="hud" class="hidden fixed inset-x-0 top-0 p-3 sm:p-5 flex items-start justify-between pointer-events-none z-20 gap-3">
+    <div class="space-y-2.5">
+      <div class="glass-panel flex items-center gap-4 px-4 py-2.5 rounded-2xl border border-amber-300/30">
         <div>
-          <div class="text-[9px] uppercase tracking-widest text-amber-300/80 font-bold">Score</div>
-          <div class="flex items-baseline gap-1.5">
-            <span id="hud-score" class="text-2xl font-black text-amber-400 tabular-nums leading-none">0</span>
-            <span id="hud-mult" class="text-[11px] font-black text-orange-300 bg-orange-500/20 px-1.5 py-0.5 rounded">x1</span>
+          <div class="text-[9px] uppercase tracking-[0.2em] text-amber-200/75 font-extrabold">Score</div>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="hud-score" class="text-2xl font-extrabold text-amber-300 tabular-nums leading-none">0</span>
+            <span id="hud-mult" class="text-[11px] font-extrabold text-cyan-200 bg-cyan-500/20 border border-cyan-300/30 px-1.5 py-0.5 rounded-md">x1</span>
           </div>
         </div>
         <div class="h-8 w-px bg-white/15"></div>
         <div>
-          <div class="text-[9px] uppercase tracking-widest text-cyan-300/80 font-bold">Rings</div>
-          <div id="hud-rings" class="text-xl font-black text-cyan-300 tabular-nums leading-none">0</div>
+          <div class="text-[9px] uppercase tracking-[0.2em] text-cyan-200/75 font-extrabold">Rings</div>
+          <div id="hud-rings" class="text-xl font-extrabold text-cyan-300 tabular-nums leading-none mt-0.5">0</div>
         </div>
         <div class="hidden sm:block h-8 w-px bg-white/15"></div>
         <div class="hidden sm:block">
-          <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Sky</div>
-          <div id="hud-biome" class="text-xs font-bold text-amber-200 leading-none mt-0.5">Amber Canyon</div>
+          <div class="text-[9px] uppercase tracking-[0.2em] text-purple-200/75 font-extrabold">Realm</div>
+          <div id="hud-biome" class="text-xs font-bold text-amber-100 leading-none mt-1">Sunlit Rift</div>
         </div>
       </div>
 
-      <!-- Breath Charge Bar -->
-      <div class="hud-glass rounded-xl px-3 py-1.5 border border-white/15 w-48">
-        <div class="flex justify-between text-[9px] font-black tracking-widest text-orange-300 mb-1">
-          <span>FIRE BREATH (SPACE)</span>
-          <span id="hud-breath-pct">100%</span>
+      <div class="glass-panel rounded-2xl px-3.5 py-2 border border-white/15 w-56">
+        <div class="flex items-center justify-between text-[10px] font-extrabold tracking-wider mb-1.5">
+          <span class="text-amber-200">AETHER BREATH</span>
+          <span id="hud-breath-pct" class="text-cyan-300 tabular-nums">100%</span>
         </div>
-        <div class="h-2 w-full bg-slate-900 rounded-full overflow-hidden">
-          <div id="hud-breath-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 transition-all duration-100" style="width:100%"></div>
+        <div class="h-2 w-full bg-slate-950/80 rounded-full overflow-hidden border border-white/10">
+          <div id="hud-breath-bar" class="h-full bg-gradient-to-r from-cyan-300 via-amber-300 to-fuchsia-400 transition-all duration-100" style="width:100%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[10px] text-slate-300/90 mt-1.5">
+          <span>Combo: <strong id="hud-combo" class="text-amber-300">0</strong></span>
+          <span>Altitude: <strong id="hud-alt" class="text-emerald-300 tabular-nums">0m</strong></span>
         </div>
       </div>
     </div>
 
-    <div class="flex flex-col items-end gap-2 max-w-[260px]">
+    <div class="flex flex-col items-end gap-2 max-w-xs">
       <div class="flex items-center gap-1.5 pointer-events-auto">
+        <button id="btn-breath" title="Fire Breath (Space)"
+          class="glass-panel px-3 py-2 rounded-xl border border-cyan-300/40 hover:border-cyan-200 text-xs font-extrabold text-cyan-200 flex items-center gap-1.5 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+          <span>Breath</span>
+        </button>
         <button id="btn-director" title="Trigger AI Event Director (G)"
-          class="px-3 py-2 rounded-xl bg-amber-600/90 hover:bg-amber-500 border border-amber-300/40 text-xs font-bold text-slate-950 shadow-lg transition">
+          class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 text-xs font-extrabold shadow-lg transition">
           AI Twist
         </button>
-        <button id="btn-mute" title="Mute (M)"
-          class="hud-glass p-2 rounded-xl border border-white/15 hover:border-white/30 text-slate-200 shadow-lg transition">
-          <span id="icon-mute" class="text-xs font-bold">SFX</span>
+        <button id="btn-mute" title="Toggle Audio (M)"
+          class="glass-panel p-2 rounded-xl border border-white/15 hover:border-white/35 text-slate-100 transition">
+          <svg id="sfx-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a9 9 0 010 14"/></svg>
+          <svg id="sfx-off" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>
         </button>
         <button id="btn-pause" title="Pause (P / Esc)"
-          class="hud-glass p-2 rounded-xl border border-white/15 hover:border-white/30 text-slate-200 shadow-lg transition">
-          <span class="text-xs font-bold">II</span>
+          class="glass-panel p-2 rounded-xl border border-white/15 hover:border-white/35 text-slate-100 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
         </button>
       </div>
 
-      <div id="director-banner" class="hidden toast-in hud-glass border border-amber-400/60 rounded-xl px-3.5 py-2 text-right shadow-2xl">
-        <div class="text-[9px] uppercase tracking-widest text-amber-400 font-black">AI Event Director</div>
-        <div id="director-text" class="text-xs text-slate-100 font-medium mt-0.5 leading-snug"></div>
-        <div id="director-effect" class="text-[10px] text-cyan-300 font-bold mt-0.5"></div>
+      <div id="director-banner" class="hidden pop-in glass-panel border border-fuchsia-400/50 rounded-2xl px-4 py-2.5 text-right">
+        <div class="text-[9px] uppercase tracking-[0.2em] text-fuchsia-300 font-extrabold">AI Event Director</div>
+        <div id="director-text" class="text-xs text-white font-semibold mt-0.5 leading-snug"></div>
+        <div id="director-effect" class="text-[10px] text-amber-300 font-bold mt-0.5"></div>
       </div>
-      <div id="callout-toast" class="hidden toast-in px-3 py-1 rounded-full bg-orange-500/95 text-slate-950 text-[11px] font-black tracking-wide shadow-lg"></div>
+
+      <div id="callout-toast" class="hidden pop-in px-3.5 py-1 rounded-full bg-gradient-to-r from-cyan-300 to-amber-300 text-slate-950 text-[11px] font-black tracking-wide shadow-lg"></div>
     </div>
   </div>
 
   <!-- Start Screen -->
-  <div id="start-overlay" class="fixed inset-0 flex flex-col items-center justify-end sm:justify-center bg-gradient-to-t from-black/85 via-black/35 to-black/45 z-20 p-4 pb-8">
-    <div class="hud-glass border border-amber-400/30 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+  <div id="start-overlay" class="fixed inset-0 flex items-center justify-center bg-gradient-to-t from-slate-950/75 via-indigo-950/20 to-transparent z-30 p-4">
+    <div class="glass-panel border border-amber-300/35 rounded-3xl p-6 sm:p-7 max-w-md w-full text-center space-y-5">
       <div>
-        <div class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-black uppercase tracking-widest mb-2">Three.js WebGL • Gemini Director</div>
-        <h1 class="text-4xl font-black tracking-tight text-white">AETHER <span class="text-amber-400">WYRM</span></h1>
-        <p class="text-xs text-slate-300 mt-1">3D dragon flight through floating sky canyons, boost rings &amp; AI storms</p>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-500/20 border border-fuchsia-300/35 text-fuchsia-200 text-[10px] font-extrabold uppercase tracking-[0.18em] mb-2.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-cyan-300"></span>
+          Three.js PBR • Gemini Event Director
+        </div>
+        <h1 class="font-fantasy text-4xl sm:text-5xl font-black tracking-wide gold-title">GLYDE AETHER</h1>
+        <p class="text-xs text-slate-200/90 mt-1.5">Soar past floating ruins, thread rift rings, and unleash dragon fire across shifting skies.</p>
       </div>
 
-      <div class="grid grid-cols-2 gap-2 text-left bg-black/55 rounded-2xl p-3 border border-white/10 text-[11px] text-slate-200">
-        <div><span class="text-amber-400 font-bold">W/S or Up/Down:</span> Altitude</div>
-        <div><span class="text-amber-400 font-bold">A/D or Left/Right:</span> Bank</div>
-        <div><span class="text-rose-400 font-bold">Space / Click:</span> Fire Breath</div>
-        <div><span class="text-cyan-300 font-bold">G:</span> AI Sky Twist</div>
+      <div class="grid grid-cols-2 gap-2 text-left bg-slate-950/55 rounded-2xl p-3.5 border border-white/10 text-[11px] text-slate-200">
+        <div><span class="text-amber-300 font-extrabold">W/S or Up/Down</span> Altitude</div>
+        <div><span class="text-amber-300 font-extrabold">A/D or Left/Right</span> Bank</div>
+        <div><span class="text-cyan-300 font-extrabold">Space / Click</span> Aether Breath</div>
+        <div><span class="text-fuchsia-300 font-extrabold">G</span> AI Sky Twist</div>
       </div>
 
-      <input id="player-name" type="text" maxlength="20" placeholder="Dragon rider name"
-        class="w-full px-4 py-2.5 rounded-xl bg-black/75 border border-white/20 text-sm text-white focus:outline-none focus:border-amber-400" />
+      <input id="player-name" type="text" maxlength="20" placeholder="Enter dragon rider name"
+        class="w-full px-4 py-3 rounded-2xl bg-slate-950/75 border border-amber-200/25 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-300" />
+
       <button id="btn-start"
-        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:brightness-110 text-slate-950 font-black text-lg tracking-wider shadow-xl transition active:scale-[0.98]">
+        class="font-fantasy w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-300 via-amber-500 to-orange-500 hover:brightness-110 text-slate-950 font-black text-lg tracking-widest shadow-xl transition active:scale-[0.98]">
         TAKE FLIGHT
       </button>
     </div>
   </div>
 
-  <!-- Pause Screen -->
-  <div id="pause-overlay" class="hidden fixed inset-0 flex items-center justify-center bg-black/75 backdrop-blur-sm z-30 p-4">
-    <div class="hud-glass border border-amber-400/30 rounded-3xl p-6 max-w-xs w-full text-center space-y-4 shadow-2xl">
-      <h2 class="text-3xl font-black text-amber-400 tracking-wider">PAUSED</h2>
-      <button id="btn-resume" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base transition">RESUME</button>
-      <button id="btn-restart-pause" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition">RESTART</button>
+  <!-- Pause Overlay -->
+  <div id="pause-overlay" class="hidden fixed inset-0 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm z-40 p-4">
+    <div class="glass-panel border border-amber-300/30 rounded-3xl p-6 max-w-xs w-full text-center space-y-3.5">
+      <h2 class="font-fantasy text-3xl font-black gold-title">PAUSED</h2>
+      <button id="btn-resume" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold transition">RESUME</button>
+      <button id="btn-restart-pause" class="w-full py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-white/15 text-white font-bold text-sm transition">RESTART</button>
     </div>
   </div>
 
-  <!-- Game Over Screen -->
-  <div id="gameover-overlay" class="hidden fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm z-30 p-4">
-    <div class="hud-glass border border-rose-500/50 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+  <!-- Game Over Overlay -->
+  <div id="gameover-overlay" class="hidden fixed inset-0 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm z-40 p-4">
+    <div class="glass-panel border border-rose-400/45 rounded-3xl p-6 max-w-md w-full text-center space-y-4">
       <div>
-        <div class="text-[10px] uppercase tracking-widest text-rose-300 font-bold">Grounded</div>
-        <h2 class="text-3xl font-black text-white mt-0.5">FLIGHT ENDED</h2>
+        <div class="text-[10px] uppercase tracking-[0.22em] text-rose-300 font-extrabold">Rift Collapse</div>
+        <h2 class="font-fantasy text-3xl font-black text-white mt-0.5">FLIGHT ENDED</h2>
       </div>
-      <div class="grid grid-cols-3 gap-2 bg-black/60 rounded-2xl p-3.5 border border-white/10">
+      <div class="grid grid-cols-3 gap-2 bg-slate-950/65 rounded-2xl p-3.5 border border-white/10">
         <div>
           <div class="text-[9px] uppercase text-slate-400 font-bold">Score</div>
-          <div id="final-score" class="text-xl font-black text-amber-400 tabular-nums">0</div>
+          <div id="final-score" class="text-xl font-extrabold text-amber-300 tabular-nums">0</div>
         </div>
         <div>
           <div class="text-[9px] uppercase text-slate-400 font-bold">Rings</div>
-          <div id="final-rings" class="text-xl font-black text-cyan-300 tabular-nums">0</div>
+          <div id="final-rings" class="text-xl font-extrabold text-cyan-300 tabular-nums">0</div>
         </div>
         <div>
           <div class="text-[9px] uppercase text-slate-400 font-bold">Distance</div>
-          <div id="final-dist" class="text-xl font-black text-emerald-300 tabular-nums">0m</div>
+          <div id="final-dist" class="text-xl font-extrabold text-emerald-300 tabular-nums">0m</div>
         </div>
       </div>
-      <div id="leaderboard-box" class="text-left bg-black/60 rounded-2xl p-3.5 border border-white/10 max-h-40 overflow-y-auto text-xs space-y-1">
+      <div id="leaderboard-box" class="text-left bg-slate-950/65 rounded-2xl p-3.5 border border-white/10 max-h-40 overflow-y-auto text-xs space-y-1">
         <div class="text-slate-400">Saving score...</div>
       </div>
       <button id="btn-retry"
-        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-rose-500 hover:brightness-110 text-slate-950 font-black text-lg tracking-wide transition">
+        class="font-fantasy w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-300 via-amber-500 to-orange-500 hover:brightness-110 text-slate-950 font-black text-lg tracking-wider transition">
         FLY AGAIN
       </button>
     </div>
@@ -151,9 +191,27 @@
     import * as THREE from 'three';
 
     const BIOMES = [
-      { name: 'Amber Canyon', skyTop: 0x1c1917, skyHor: 0xd97706, fog: 0x78350f, fogD: 0.0082, rock: 0x451a03, accent: 0x22d3ee, sun: 0xfef08a },
-      { name: 'Storm Spire', skyTop: 0x090d1f, skyHor: 0x4338ca, fog: 0x1e1b4b, fogD: 0.0095, rock: 0x1e293b, accent: 0xf43f5e, sun: 0xc4b5fd },
-      { name: 'Eclipse Rift', skyTop: 0x042f2e, skyHor: 0x0f766e, fog: 0x0b3a3a, fogD: 0.0092, rock: 0x134e4a, accent: 0xfacc15, sun: 0x6ee7b7 }
+      {
+        name: 'Sunlit Rift',
+        fog: 0x7dd3fc, fogD: 0.0052,
+        riftA: 0x9333ea, riftB: 0xec4899, skyTop: 0x1d4ed8, skyMid: 0x7dd3fc,
+        sun: 0xfffbeb, sunInt: 2.5, hemiSky: 0xe0f2fe, hemiGround: 0x166534, hemiInt: 1.35,
+        cliff: 0x1e6f5c, ring: 0x22d3ee, core: 0x38bdf8
+      },
+      {
+        name: 'Violet Vortex',
+        fog: 0x6d28d9, fogD: 0.0062,
+        riftA: 0xc026d3, riftB: 0x38bdf8, skyTop: 0x2e1065, skyMid: 0x7e22ce,
+        sun: 0xfde68a, sunInt: 2.2, hemiSky: 0xe9d5ff, hemiGround: 0x1e1b4b, hemiInt: 1.25,
+        cliff: 0x312e81, ring: 0xf472b6, core: 0xe879f9
+      },
+      {
+        name: 'Golden Citadel',
+        fog: 0xf59e0b, fogD: 0.0056,
+        riftA: 0xd97706, riftB: 0x22d3ee, skyTop: 0x0f766e, skyMid: 0xfcd34d,
+        sun: 0xfef9c3, sunInt: 2.6, hemiSky: 0xfef3c7, hemiGround: 0x3f6212, hemiInt: 1.4,
+        cliff: 0x4d7c0f, ring: 0xfef08a, core: 0x22d3ee
+      }
     ];
 
     const savedName = localStorage.getItem('aether_name') || '';
@@ -162,83 +220,172 @@
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.15;
     document.body.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(BIOMES[0].fog, BIOMES[0].fogD);
 
-    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 260);
-    camera.position.set(0, 6, 13);
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 340);
+    camera.position.set(0, 6.2, 13.5);
 
-    const skyCanvas = document.createElement('canvas'); skyCanvas.width = 4; skyCanvas.height = 256;
-    const skyCtx = skyCanvas.getContext('2d');
-    const skyTex = new THREE.CanvasTexture(skyCanvas); skyTex.colorSpace = THREE.SRGBColorSpace;
-    function setSky(topHex, horHex) {
-      const top = '#' + topHex.toString(16).padStart(6, '0');
-      const hor = '#' + horHex.toString(16).padStart(6, '0');
-      const g = skyCtx.createLinearGradient(0, 0, 0, 256);
-      g.addColorStop(0, top); g.addColorStop(0.58, hor); g.addColorStop(1, top);
-      skyCtx.fillStyle = g; skyCtx.fillRect(0, 0, 4, 256);
-      skyTex.needsUpdate = true; scene.background = skyTex;
-    }
-    setSky(BIOMES[0].skyTop, BIOMES[0].skyHor);
+    // Custom sky dome with swirling rift shader
+    const skyUniforms = {
+      uTime: { value: 0 },
+      uTop: { value: new THREE.Color(BIOMES[0].skyTop) },
+      uMid: { value: new THREE.Color(BIOMES[0].skyMid) },
+      uRiftA: { value: new THREE.Color(BIOMES[0].riftA) },
+      uRiftB: { value: new THREE.Color(BIOMES[0].riftB) }
+    };
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(260, 32, 24),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: skyUniforms,
+        vertexShader: `
+          varying vec3 vDir;
+          void main() {
+            vDir = normalize(position);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uTop, uMid, uRiftA, uRiftB;
+          varying vec3 vDir;
+          void main() {
+            float h = clamp(vDir.y * 0.5 + 0.5, 0.0, 1.0);
+            vec3 col = mix(uMid, uTop, smoothstep(0.45, 0.95, h));
+            vec2 riftUv = (vDir.xy - vec2(-0.42, 0.34)) * 3.2;
+            float angle = atan(riftUv.y, riftUv.x);
+            float dist = length(riftUv);
+            float swirl = sin(dist * 10.0 - uTime * 2.4 + angle * 3.0) * 0.5 + 0.5;
+            float mask = smoothstep(1.35, 0.12, dist) * smoothstep(-0.2, 0.5, vDir.z * -1.0);
+            vec3 vortex = mix(uRiftA, uRiftB, swirl);
+            col = mix(col, vortex, mask * 0.72);
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      })
+    );
+    scene.add(skyDome);
 
-    scene.add(new THREE.HemisphereLight(0xfffbeb, 0x1c1917, 1.15));
-    const sun = new THREE.DirectionalLight(0xfef08a, 2.2);
-    sun.position.set(18, 28, -20);
+    const hemi = new THREE.HemisphereLight(BIOMES[0].hemiSky, BIOMES[0].hemiGround, BIOMES[0].hemiInt);
+    scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(BIOMES[0].sun, BIOMES[0].sunInt);
+    sun.position.set(22, 34, 18);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
     scene.add(sun);
 
-    const sunOrb = new THREE.Mesh(new THREE.CircleGeometry(14, 32), new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false }));
-    sunOrb.position.set(0, 22, -190);
-    scene.add(sunOrb);
+    const rimLight = new THREE.PointLight(0x22d3ee, 2.4, 18);
+    scene.add(rimLight);
 
-    const cloudGeo = new THREE.PlaneGeometry(240, 240, 24, 24);
-    cloudGeo.rotateX(-Math.PI / 2);
-    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xfed7aa, roughness: 1, transparent: true, opacity: 0.32 });
-    const cloudFloor = new THREE.Mesh(cloudGeo, cloudMat);
-    cloudFloor.position.set(0, -14, -90);
-    scene.add(cloudFloor);
+    // Procedural scale & membrane textures
+    function makeScaleTex() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#eab308'; ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 22) {
+        for (let x = 0; x < 256; x += 24) {
+          const ox = (y / 22) % 2 === 0 ? 0 : 12;
+          const g = ctx.createRadialGradient(x + ox, y, 2, x + ox, y, 15);
+          g.addColorStop(0, '#fef08a');
+          g.addColorStop(0.65, '#d97706');
+          g.addColorStop(1, '#78350f');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(x + ox, y, 13, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
 
-    function createDragon() {
+    function makeWingMemTex() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 256, 256);
+      g.addColorStop(0, '#fef08a'); g.addColorStop(0.55, '#f59e0b'); g.addColorStop(1, '#b45309');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(120, 53, 15, 0.35)'; ctx.lineWidth = 3;
+      for (let i = 1; i < 6; i++) {
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(256, i * 48); ctx.stroke();
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+
+    const scaleTex = makeScaleTex();
+    const wingTex = makeWingMemTex();
+
+    // Glyde-inspired Golden Dragon Rig
+    function createGlydeDragon() {
       const root = new THREE.Group();
-      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.42, metalness: 0.25 });
-      const bellyMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.55 });
-      const hornMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.35 });
-      const wingMemMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x7c2d12, emissiveIntensity: 0.35, side: THREE.DoubleSide, roughness: 0.5 });
+      const goldMat = new THREE.MeshStandardMaterial({ map: scaleTex, color: 0xfbbf24, roughness: 0.34, metalness: 0.22 });
+      const bellyMat = new THREE.MeshStandardMaterial({ color: 0xe7dcc8, roughness: 0.62, metalness: 0.08 });
+      const hornMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.15 });
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x06b6d4, emissiveIntensity: 1.5, roughness: 0.1 });
+      const wingMat = new THREE.MeshStandardMaterial({ map: wingTex, side: THREE.DoubleSide, roughness: 0.42, transparent: true, opacity: 0.94 });
 
-      const torso = new THREE.Mesh(new THREE.ConeGeometry(0.75, 3.2, 8), bodyMat);
-      torso.rotation.x = -Math.PI / 2;
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.68, 2.3, 8, 14), goldMat);
+      torso.rotation.x = Math.PI / 2; torso.castShadow = true;
       root.add(torso);
 
-      const belly = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 2.2), bellyMat);
-      belly.position.set(0, -0.42, 0.1);
-      root.add(belly);
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.42, 2.2), bellyMat);
+      chest.position.set(0, -0.45, -0.1);
+      root.add(chest);
 
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.58, 1.1), bodyMat);
-      head.position.set(0, 0.35, -1.75);
-      const snout = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.34, 0.65), bodyMat);
-      snout.position.set(0, 0.26, -2.42);
-      const hL = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.72, 6), hornMat);
-      hL.position.set(-0.24, 0.8, -1.35); hL.rotation.x = 0.75;
-      const hR = hL.clone(); hR.position.x = 0.24;
-      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-      const eL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.12), eyeMat); eL.position.set(-0.32, 0.44, -2.0);
-      const eR = eL.clone(); eR.position.x = 0.32;
-      root.add(head, snout, hL, hR, eL, eR);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.56, 1.35, 10), goldMat);
+      neck.position.set(0, 0.52, -1.38); neck.rotation.x = -0.62;
+      root.add(neck);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.62, 1.25), goldMat);
+      head.position.set(0, 1.02, -2.18); head.rotation.x = 0.08;
+      const snout = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.92, 6), goldMat);
+      snout.rotation.x = -Math.PI / 2; snout.position.set(0, 0.94, -3.02);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.18, 0.5), hornMat);
+      brow.position.set(0, 1.3, -2.35);
+
+      const hL = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.95, 7), hornMat);
+      hL.position.set(-0.26, 1.56, -1.78); hL.rotation.x = 0.85; hL.rotation.z = 0.18;
+      const hR = hL.clone(); hR.position.x = 0.26; hR.rotation.z = -0.18;
+
+      const eL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), eyeMat); eL.position.set(-0.37, 1.08, -2.42);
+      const eR = eL.clone(); eR.position.x = 0.37;
+      root.add(head, snout, brow, hL, hR, eL, eR);
+
+      // Spines along back
+      for (let i = 0; i < 6; i++) {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.45, 5), hornMat);
+        sp.position.set(0, 0.72 - i * 0.04, -0.9 + i * 0.42);
+        sp.rotation.x = -0.35;
+        root.add(sp);
+      }
 
       const mkWing = (side) => {
         const pivot = new THREE.Group();
-        pivot.position.set(side * 0.55, 0.25, -0.2);
-        const spar = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.16, 0.22), bodyMat);
-        spar.position.set(side * 1.8, 0, 0);
-        const memShape = new THREE.Shape();
-        memShape.moveTo(0, 0); memShape.lineTo(side * 3.6, -0.1); memShape.lineTo(side * 2.9, -1.9);
-        memShape.lineTo(side * 1.4, -1.35); memShape.lineTo(0, -1.75); memShape.closePath();
-        const memGeo = new THREE.ShapeGeometry(memShape);
-        memGeo.rotateX(-Math.PI / 2);
-        pivot.add(spar, new THREE.Mesh(memGeo, wingMemMat));
+        pivot.position.set(side * 0.55, 0.35, -0.55);
+        const spar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 4.1, 8), goldMat);
+        spar.rotation.z = -side * Math.PI / 2;
+        spar.position.set(side * 2.0, 0, -0.15);
+
+        const shape = new THREE.Shape();
+        shape.moveTo(0, 0);
+        shape.lineTo(side * 4.0, -0.2);
+        shape.lineTo(side * 3.2, -2.1);
+        shape.lineTo(side * 1.6, -1.55);
+        shape.lineTo(0, -1.95);
+        shape.closePath();
+        const geo = new THREE.ShapeGeometry(shape);
+        geo.rotateX(-Math.PI / 2);
+        pivot.add(spar, new THREE.Mesh(geo, wingMat));
         return pivot;
       };
       const wL = mkWing(-1), wR = mkWing(1);
@@ -246,27 +393,30 @@
 
       const tailPivot = new THREE.Group();
       tailPivot.position.set(0, 0.05, 1.55);
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.42, 3.0, 6), bodyMat);
-      tail.rotation.x = Math.PI / 2; tail.position.z = 1.4;
-      const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), bellyMat);
-      tip.position.z = 2.95;
-      tailPivot.add(tail, tip);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.46, 3.3, 8), goldMat);
+      tail.rotation.x = Math.PI / 2; tail.position.z = 1.55;
+      const fin = new THREE.Mesh(new THREE.ConeGeometry(0.68, 0.9, 4), wingMat);
+      fin.rotation.x = Math.PI / 2; fin.position.z = 3.25;
+      tailPivot.add(tail, fin);
       root.add(tailPivot);
 
       scene.add(root);
-      return { root, wL, wR, tailPivot };
+      return { root, wL, wR, tailPivot, eyeMat };
     }
-    const dragon = createDragon();
+    const dragon = createGlydeDragon();
 
-    const pillarMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].rock, roughness: 0.92, flatShading: true });
-    const ringMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].accent, emissive: BIOMES[0].accent, emissiveIntensity: 0.7, metalness: 0.6, roughness: 0.25 });
-    const emberMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.95 });
-    const enemyMat = new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0xf43f5e, emissiveIntensity: 0.45, roughness: 0.4 });
-    const fireMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+    // Shared World Materials
+    const cliffMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].cliff, roughness: 0.92, flatShading: true });
+    const ruinMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85, metalness: 0.1 });
+    const ringMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].ring, emissive: BIOMES[0].ring, emissiveIntensity: 0.85, metalness: 0.65, roughness: 0.2 });
+    const orbMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].core, emissive: BIOMES[0].core, emissiveIntensity: 1.1, roughness: 0.15 });
+    const foeMat = new THREE.MeshStandardMaterial({ color: 0x312e81, emissive: 0xe879f9, emissiveIntensity: 0.55, roughness: 0.35 });
+    const breathMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
 
+    // Audio
     let audioCtx = null, muted = false;
     function ensureAudio() { if (!audioCtx && !muted) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} } }
-    function tone(freq, dur = 0.09, type = 'sine', vol = 0.07, endFreq = null) {
+    function tone(freq, dur = 0.1, type = 'sine', vol = 0.07, endFreq = null) {
       if (muted || !audioCtx) return;
       try {
         const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -278,12 +428,27 @@
       } catch (_) {}
     }
 
+    // State
     let state = 'title', playerName = 'Rider';
-    let px = 0, py = 4, vx = 0, vy = 0;
-    let speed = 32, boostTimer = 0, score = 0, dist = 0, rings = 0, breath = 100;
+    let px = 0, py = 4.2, vx = 0, vy = 0;
+    let speed = 32, boostTimer = 0, score = 0, dist = 0, rings = 0, combo = 0, breath = 100;
     let biomeIdx = 0, spawnTimer = 0, directorTimer = 22, tNow = 0;
-    let keys = {};
-    let obstacles = [], ringObjs = [], embers = [], enemies = [], fireballs = [], particles = [];
+    const keys = {};
+    const obstacles = [], ringObjs = [], orbs = [], foes = [], breaths = [], particles = [];
+
+    // Background floating islands for depth
+    const islands = [];
+    for (let i = 0; i < 12; i++) {
+      const g = new THREE.Group();
+      const rock = new THREE.Mesh(new THREE.ConeGeometry(5 + Math.random() * 6, 14 + Math.random() * 14, 6), cliffMat);
+      rock.rotation.x = Math.PI;
+      const arch = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.5, 1.2), ruinMat);
+      arch.position.set(0, 8.5, 0);
+      g.add(rock, arch);
+      const side = i % 2 === 0 ? -1 : 1;
+      g.position.set(side * (28 + Math.random() * 34), -6 + Math.random() * 18, -i * 28 - 20);
+      scene.add(g); islands.push(g);
+    }
 
     function showToast(msg) {
       const el = document.getElementById('callout-toast');
@@ -292,76 +457,81 @@
       showToast._t = setTimeout(() => el.classList.add('hidden'), 1700);
     }
 
-    function burst(x, y, z, color, count = 12) {
-      const g = new THREE.BoxGeometry(0.28, 0.28, 0.28);
+    function burst(x, y, z, color, count = 14) {
+      const g = new THREE.OctahedronGeometry(0.26, 0);
       const m = new THREE.MeshBasicMaterial({ color });
       for (let i = 0; i < count; i++) {
         const p = new THREE.Mesh(g, m); p.position.set(x, y, z); scene.add(p);
-        particles.push({ mesh: p, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 14, vz: (Math.random() - 0.5) * 14, life: 0.45 + Math.random() * 0.25 });
+        particles.push({ mesh: p, vx: (Math.random() - 0.5) * 15, vy: (Math.random() - 0.5) * 15, vz: (Math.random() - 0.5) * 15, life: 0.45 + Math.random() * 0.25 });
       }
     }
 
     function clearWorld() {
-      [obstacles, ringObjs, embers, enemies, fireballs, particles].forEach(arr => { arr.forEach(o => scene.remove(o.mesh)); arr.length = 0; });
+      [obstacles, ringObjs, orbs, foes, breaths, particles].forEach(arr => { arr.forEach(o => scene.remove(o.mesh)); arr.length = 0; });
     }
 
     function spawnChunk() {
-      const z = -155;
+      const z = -175;
       for (let i = 0; i < 2; i++) {
         const h = 22 + Math.random() * 20;
-        const r = 2.4 + Math.random() * 2.2;
-        const mesh = new THREE.Mesh(new THREE.ConeGeometry(r * 1.15, h, 6), pillarMat);
-        const x = (Math.random() - 0.5) * 32;
+        const r = 2.4 + Math.random() * 2.1;
+        const mesh = new THREE.Mesh(new THREE.ConeGeometry(r * 1.15, h, 6), cliffMat);
+        const x = (Math.random() - 0.5) * 34;
         const y = -4 + Math.random() * 14;
-        mesh.position.set(x, y, z - i * 10);
+        mesh.position.set(x, y, z - i * 12);
         scene.add(mesh);
-        obstacles.push({ mesh, x, y, z: z - i * 10, r: r * 0.9, halfH: h * 0.48 });
-      }
-      if (Math.random() < 0.78) {
-        const rx = (Math.random() - 0.5) * 18;
-        const ry = 1.5 + Math.random() * 10;
-        const mesh = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.34, 10, 24), ringMat);
-        mesh.position.set(rx, ry, z - 6);
-        scene.add(mesh);
-        ringObjs.push({ mesh, x: rx, y: ry, z: z - 6, hit: false });
+        obstacles.push({ mesh, x, y, z: z - i * 12, r: r * 0.9, halfH: h * 0.48 });
       }
       if (Math.random() < 0.8) {
-        const ex = (Math.random() - 0.5) * 20;
-        const ey = 1.5 + Math.random() * 11;
-        const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), emberMat);
-        mesh.position.set(ex, ey, z - 16);
+        const rx = (Math.random() - 0.5) * 18;
+        const ry = 1.5 + Math.random() * 10;
+        const mesh = new THREE.Mesh(new THREE.TorusGeometry(3.3, 0.34, 12, 28), ringMat);
+        mesh.position.set(rx, ry, z - 8);
         scene.add(mesh);
-        embers.push({ mesh, x: ex, y: ey, z: z - 16, hit: false });
+        ringObjs.push({ mesh, x: rx, y: ry, z: z - 8, hit: false });
       }
-      if (Math.random() < 0.55) {
-        const wx = (Math.random() - 0.5) * 20;
-        const wy = 2 + Math.random() * 10;
-        const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 0), enemyMat);
-        mesh.scale.set(1.6, 0.75, 1.1);
-        mesh.position.set(wx, wy, z - 22);
+      if (Math.random() < 0.85) {
+        const ox = (Math.random() - 0.5) * 20;
+        const oy = 1.5 + Math.random() * 11;
+        const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.82, 1), orbMat);
+        mesh.position.set(ox, oy, z - 18);
         scene.add(mesh);
-        enemies.push({ mesh, x: wx, y: wy, z: z - 22, alive: true });
+        orbs.push({ mesh, x: ox, y: oy, z: z - 18, hit: false });
+      }
+      if (Math.random() < 0.58) {
+        const fx = (Math.random() - 0.5) * 20;
+        const fy = 2 + Math.random() * 10;
+        const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 0), foeMat);
+        mesh.scale.set(1.6, 0.72, 1.1);
+        mesh.position.set(fx, fy, z - 26);
+        scene.add(mesh);
+        foes.push({ mesh, x: fx, y: fy, z: z - 26, alive: true });
       }
     }
 
-    function shootFire() {
+    function shootBreath() {
       if (state !== 'playing' || breath < 18) return;
       breath = Math.max(0, breath - 18);
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), fireMat);
-      mesh.position.set(px, py + 0.15, -2.5);
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.58, 12, 12), breathMat);
+      mesh.position.set(px, py + 0.8, -3.4);
       scene.add(mesh);
-      fireballs.push({ mesh, x: px, y: py + 0.15, z: -2.5, life: 2.2 });
-      tone(280, 0.14, 'sawtooth', 0.08, 90);
+      breaths.push({ mesh, x: px, y: py + 0.8, z: -3.4, life: 2.2 });
+      tone(520, 0.14, 'triangle', 0.08, 1120);
     }
 
     function applyBiome(idx) {
       biomeIdx = idx % BIOMES.length;
       const b = BIOMES[biomeIdx];
-      setSky(b.skyTop, b.skyHor);
+      skyUniforms.uTop.value.setHex(b.skyTop);
+      skyUniforms.uMid.value.setHex(b.skyMid);
+      skyUniforms.uRiftA.value.setHex(b.riftA);
+      skyUniforms.uRiftB.value.setHex(b.riftB);
       scene.fog.color.setHex(b.fog); scene.fog.density = b.fogD;
-      pillarMat.color.setHex(b.rock);
-      ringMat.color.setHex(b.accent); ringMat.emissive.setHex(b.accent);
-      sunOrb.material.color.setHex(b.sun);
+      hemi.color.setHex(b.hemiSky); hemi.groundColor.setHex(b.hemiGround); hemi.intensity = b.hemiInt;
+      sun.color.setHex(b.sun); sun.intensity = b.sunInt;
+      cliffMat.color.setHex(b.cliff);
+      ringMat.color.setHex(b.ring); ringMat.emissive.setHex(b.ring);
+      orbMat.color.setHex(b.core); orbMat.emissive.setHex(b.core);
       document.getElementById('hud-biome').textContent = b.name;
     }
 
@@ -375,14 +545,14 @@
           body: JSON.stringify({ biome: BIOMES[biomeIdx].name, day: Math.max(1, Math.floor(dist / 150) + 1), hp: Math.round(breath) })
         });
         const data = await res.json();
-        text.textContent = data.title || data.event || data.narrative || 'Thermal currents shifted!';
+        text.textContent = data.title || data.event || data.narrative || 'Rift currents warped the sky!';
       } catch (_) {
-        text.textContent = manual ? 'Storm front invoked!' : 'Crosswinds rising ahead!';
+        text.textContent = manual ? 'Aether rift invoked!' : 'Crosswinds rising ahead!';
       }
       applyBiome(biomeIdx + 1);
       breath = Math.min(100, breath + 35);
       boostTimer = Math.max(boostTimer, 2.2);
-      effect.textContent = 'Effect: +35% Breath & Thermal Surge';
+      effect.textContent = 'Effect: +35% Breath & Rift Surge';
       banner.classList.remove('hidden');
       clearTimeout(triggerDirector._t);
       triggerDirector._t = setTimeout(() => banner.classList.add('hidden'), 4800);
@@ -393,8 +563,8 @@
       playerName = (document.getElementById('player-name').value.trim() || 'Rider').slice(0, 20);
       localStorage.setItem('aether_name', playerName);
       clearWorld();
-      px = 0; py = 4; vx = 0; vy = 0;
-      speed = 32; boostTimer = 0; score = 0; dist = 0; rings = 0; breath = 100;
+      px = 0; py = 4.2; vx = 0; vy = 0;
+      speed = 32; boostTimer = 0; score = 0; dist = 0; rings = 0; combo = 0; breath = 100;
       spawnTimer = 0.2; directorTimer = 22;
       applyBiome(0);
       document.getElementById('start-overlay').classList.add('hidden');
@@ -402,7 +572,7 @@
       document.getElementById('pause-overlay').classList.add('hidden');
       document.getElementById('hud').classList.remove('hidden');
       state = 'playing';
-      showToast('SOAR!');
+      showToast('SOAR INTO THE RIFT!');
     }
 
     function setPaused(p) {
@@ -413,8 +583,8 @@
     async function endGame() {
       if (state === 'over') return;
       state = 'over';
-      burst(px, py, 0, 0xf97316, 26);
-      tone(110, 0.4, 'sawtooth', 0.12, 42);
+      burst(px, py, 0, 0xfbbf24, 28);
+      tone(120, 0.4, 'sawtooth', 0.12, 45);
       const finalScore = Math.floor(score);
       document.getElementById('final-score').textContent = finalScore;
       document.getElementById('final-rings').textContent = rings;
@@ -433,9 +603,9 @@
         const data = await res.json();
         const rows = Array.isArray(data) ? data : (data.entries || data.leaderboard || []);
         box.innerHTML = rows.length
-          ? '<div class="text-amber-400 font-black mb-1 uppercase tracking-wider text-[10px]">Top Riders</div>' +
+          ? '<div class="text-amber-300 font-extrabold mb-1 uppercase tracking-wider text-[10px]">Top Riders</div>' +
             rows.slice(0, 6).map((r, i) =>
-              `<div class="flex justify-between py-1 border-b border-white/10"><span>#${i + 1} ${r.player || r.player_name || 'Rider'}</span><span class="text-amber-300 font-bold tabular-nums">${r.score ?? 0}</span></div>`
+              `<div class="flex justify-between py-1 border-b border-white/10"><span>#${i + 1} ${r.player || r.player_name || 'Rider'}</span><span class="text-cyan-300 font-bold tabular-nums">${r.score ?? 0}</span></div>`
             ).join('')
           : '<div class="text-slate-400">No scores yet.</div>';
       } catch (_) { box.innerHTML = '<div class="text-slate-500">Leaderboard offline.</div>'; }
@@ -444,21 +614,26 @@
     window.addEventListener('keydown', (e) => {
       if (document.activeElement === document.getElementById('player-name')) return;
       keys[e.code] = true;
-      if (e.code === 'Space') { e.preventDefault(); shootFire(); }
+      if (e.code === 'Space') { e.preventDefault(); shootBreath(); }
       else if (e.code === 'KeyG') triggerDirector(true);
-      else if (e.code === 'KeyM') { muted = !muted; document.getElementById('icon-mute').textContent = muted ? 'OFF' : 'SFX'; }
+      else if (e.code === 'KeyM') { muted = !muted; document.getElementById('sfx-on').classList.toggle('hidden', muted); document.getElementById('sfx-off').classList.toggle('hidden', !muted); }
       else if (['KeyP', 'Escape'].includes(e.code)) setPaused(state === 'playing');
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-    renderer.domElement.addEventListener('pointerdown', () => { if (state === 'playing') shootFire(); });
+    renderer.domElement.addEventListener('pointerdown', () => { if (state === 'playing') shootBreath(); });
 
     document.getElementById('btn-start').addEventListener('click', startGame);
     document.getElementById('btn-retry').addEventListener('click', startGame);
     document.getElementById('btn-restart-pause').addEventListener('click', startGame);
     document.getElementById('btn-resume').addEventListener('click', () => setPaused(false));
     document.getElementById('btn-pause').addEventListener('click', () => setPaused(state === 'playing'));
+    document.getElementById('btn-breath').addEventListener('click', shootBreath);
     document.getElementById('btn-director').addEventListener('click', () => triggerDirector(true));
-    document.getElementById('btn-mute').addEventListener('click', () => { muted = !muted; document.getElementById('icon-mute').textContent = muted ? 'OFF' : 'SFX'; });
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      muted = !muted;
+      document.getElementById('sfx-on').classList.toggle('hidden', muted);
+      document.getElementById('sfx-off').classList.toggle('hidden', !muted);
+    });
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -471,16 +646,18 @@
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now; tNow += dt;
+      skyUniforms.uTime.value = tNow;
 
-      const flap = Math.sin(tNow * (boostTimer > 0 ? 15 : 9.5)) * 0.62;
+      const flap = Math.sin(tNow * (boostTimer > 0 ? 15 : 9.8)) * 0.58;
       dragon.wL.rotation.z = -flap; dragon.wR.rotation.z = flap;
-      dragon.tailPivot.rotation.y = Math.sin(tNow * 6) * 0.28;
+      dragon.tailPivot.rotation.y = Math.sin(tNow * 6.2) * 0.28;
 
       if (state === 'title') {
-        dragon.root.position.set(0, 4 + Math.sin(tNow * 2) * 0.6, 0);
-        dragon.root.rotation.set(0, 0, Math.sin(tNow) * 0.14);
-        camera.position.set(Math.sin(tNow * 0.35) * 3.5, 6.2, 11.5);
-        camera.lookAt(0, 4, -8);
+        dragon.root.position.set(2.8, 2.2 + Math.sin(tNow * 1.9) * 0.55, 1.5);
+        dragon.root.rotation.set(0.06, -0.32, Math.sin(tNow * 1.2) * 0.1);
+        rimLight.position.set(dragon.root.position.x, dragon.root.position.y + 1.5, dragon.root.position.z - 2.5);
+        camera.position.set(Math.sin(tNow * 0.28) * 2.4, 4.8, 12.2);
+        camera.lookAt(0.5, 3.2, -16);
         renderer.render(scene, camera);
         return;
       }
@@ -494,8 +671,8 @@
         py = Math.max(-2, Math.min(14, py + vy * dt));
 
         dragon.root.position.set(px, py, 0);
-        dragon.root.rotation.z = -vx * 0.032;
-        dragon.root.rotation.x = vy * 0.025;
+        dragon.root.rotation.set(vy * 0.025, 0, -vx * 0.035);
+        rimLight.position.set(px, py + 1.2, -2.5);
 
         if (boostTimer > 0) boostTimer -= dt;
         const effSpeed = speed + (boostTimer > 0 ? 22 : 0);
@@ -504,82 +681,85 @@
         dist += dz * 0.6;
         const mult = 1 + Math.min(4, Math.floor(rings / 4));
         score += dz * 1.4 * mult;
-        breath = Math.min(100, breath + dt * 6);
+        breath = Math.min(100, breath + dt * 6.5);
+
+        for (const isl of islands) {
+          isl.position.z += dz * 0.65;
+          if (isl.position.z > 40) isl.position.z -= 336;
+        }
 
         spawnTimer -= dt;
         if (spawnTimer <= 0) { spawnChunk(); spawnTimer = Math.max(0.65, 1.35 - (speed - 32) * 0.022); }
         directorTimer -= dt;
         if (directorTimer <= 0) { directorTimer = 24; triggerDirector(false); }
 
-        for (const f of fireballs) {
-          f.z -= dt * 95; f.life -= dt; f.mesh.position.z = f.z;
-          for (const en of enemies) {
-            if (en.alive && Math.hypot(f.x - en.x, f.y - en.y, f.z - en.z) < 2.8) {
-              en.alive = false; f.life = 0; scene.remove(en.mesh);
-              score += 250 * mult; burst(en.x, en.y, en.z, 0xf97316, 16);
-              tone(480, 0.16, 'triangle', 0.08, 180);
+        for (const b of breaths) {
+          b.z -= dt * 95; b.life -= dt; b.mesh.position.z = b.z;
+          for (const f of foes) {
+            if (f.alive && Math.hypot(b.x - f.x, b.y - f.y, b.z - f.z) < 2.9) {
+              f.alive = false; b.life = 0; scene.remove(f.mesh);
+              combo++; score += 250 * mult; burst(f.x, f.y, f.z, 0x22d3ee, 16);
+              tone(620, 0.16, 'triangle', 0.08, 220);
             }
           }
         }
-        fireballs = fireballs.filter(f => { if (f.life <= 0) { scene.remove(f.mesh); return false; } return true; });
+        for (let i = breaths.length - 1; i >= 0; i--) { if (breaths[i].life <= 0) { scene.remove(breaths[i].mesh); breaths.splice(i, 1); } }
 
         for (const o of obstacles) {
           o.z += dz; o.mesh.position.z = o.z;
-          if (Math.abs(o.z) < o.r + 0.9 && Math.abs(px - o.x) < o.r + 0.7 && Math.abs(py - o.y) < o.halfH + 0.5) {
-            endGame(); return;
-          }
+          if (Math.abs(o.z) < o.r + 0.9 && Math.abs(px - o.x) < o.r + 0.7 && Math.abs(py - o.y) < o.halfH + 0.5) { endGame(); return; }
         }
-        obstacles = obstacles.filter(o => { if (o.z > 20) { scene.remove(o.mesh); return false; } return true; });
+        for (let i = obstacles.length - 1; i >= 0; i--) { if (obstacles[i].z > 24) { scene.remove(obstacles[i].mesh); obstacles.splice(i, 1); } }
 
         for (const r of ringObjs) {
-          r.z += dz; r.mesh.position.z = r.z; r.mesh.rotation.z += dt * 1.4;
-          if (!r.hit && Math.abs(r.z) < 2.1 && Math.hypot(px - r.x, py - r.y) < 3.4) {
-            r.hit = true; rings++; boostTimer = 2.6; score += 300 * mult;
-            scene.remove(r.mesh); burst(r.x, r.y, 0, 0x22d3ee, 14);
-            showToast('BOOST RING!'); tone(680, 0.18, 'sine', 0.08, 1080);
+          r.z += dz; r.mesh.position.z = r.z; r.mesh.rotation.z += dt * 1.35;
+          if (!r.hit && Math.abs(r.z) < 2.1 && Math.hypot(px - r.x, py - r.y) < 3.45) {
+            r.hit = true; rings++; combo++; boostTimer = 2.6; score += 300 * mult;
+            scene.remove(r.mesh); burst(r.x, r.y, 0, 0xfef08a, 14);
+            showToast('RIFT BOOST!'); tone(720, 0.18, 'sine', 0.08, 1180);
           }
         }
-        ringObjs = ringObjs.filter(r => !r.hit && r.z < 20);
+        for (let i = ringObjs.length - 1; i >= 0; i--) { if (ringObjs[i].hit || ringObjs[i].z > 24) { scene.remove(ringObjs[i].mesh); ringObjs.splice(i, 1); } }
 
-        for (const e of embers) {
-          e.z += dz; e.mesh.position.z = e.z; e.mesh.rotation.y += dt * 4;
-          if (!e.hit && Math.abs(e.z) < 2.0 && Math.hypot(px - e.x, py - e.y) < 2.2) {
-            e.hit = true; breath = Math.min(100, breath + 28); score += 100 * mult;
-            scene.remove(e.mesh); burst(e.x, e.y, 0, 0xfbbf24, 8);
-            tone(820, 0.09, 'sine', 0.06, 1200);
+        for (const o of orbs) {
+          o.z += dz; o.mesh.position.z = o.z; o.mesh.rotation.y += dt * 3.8;
+          if (!o.hit && Math.abs(o.z) < 2.0 && Math.hypot(px - o.x, py - o.y) < 2.2) {
+            o.hit = true; combo++; breath = Math.min(100, breath + 28); score += 120 * mult;
+            scene.remove(o.mesh); burst(o.x, o.y, 0, 0x38bdf8, 8);
+            tone(840, 0.09, 'sine', 0.06, 1260);
           }
         }
-        embers = embers.filter(e => !e.hit && e.z < 20);
+        for (let i = orbs.length - 1; i >= 0; i--) { if (orbs[i].hit || orbs[i].z > 24) { scene.remove(orbs[i].mesh); orbs.splice(i, 1); } }
 
-        for (const en of enemies) {
-          en.z += dz * 1.25; en.mesh.position.z = en.z; en.mesh.rotation.y += dt * 3;
-          if (en.alive && Math.abs(en.z) < 1.9 && Math.hypot(px - en.x, py - en.y) < 1.9) {
-            endGame(); return;
-          }
+        for (const f of foes) {
+          f.z += dz * 1.24; f.mesh.position.z = f.z; f.mesh.rotation.y += dt * 3;
+          if (f.alive && Math.abs(f.z) < 1.9 && Math.hypot(px - f.x, py - f.y) < 1.9) { endGame(); return; }
         }
-        enemies = enemies.filter(en => { if (!en.alive || en.z > 20) { scene.remove(en.mesh); return false; } return true; });
+        for (let i = foes.length - 1; i >= 0; i--) { if (!foes[i].alive || foes[i].z > 24) { scene.remove(foes[i].mesh); foes.splice(i, 1); } }
 
-        const targetFov = boostTimer > 0 ? 74 : 62;
+        const targetFov = boostTimer > 0 ? 74 : 60;
         camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
         camera.updateProjectionMatrix();
         camera.position.x += (px * 0.65 - camera.position.x) * Math.min(1, dt * 6);
-        camera.position.y += (py + 2.6 - camera.position.y) * Math.min(1, dt * 6);
-        camera.lookAt(px * 0.4, py + 0.5, -24);
+        camera.position.y += (py + 2.8 - camera.position.y) * Math.min(1, dt * 6);
+        camera.lookAt(px * 0.4, py + 0.6, -24);
 
         document.getElementById('hud-score').textContent = Math.floor(score);
         document.getElementById('hud-rings').textContent = rings;
         document.getElementById('hud-mult').textContent = 'x' + mult;
+        document.getElementById('hud-combo').textContent = combo;
+        document.getElementById('hud-alt').textContent = Math.max(0, Math.round(py * 12)) + 'm';
         document.getElementById('hud-breath-pct').textContent = Math.round(breath) + '%';
         document.getElementById('hud-breath-bar').style.width = breath + '%';
       }
 
-      for (const p of particles) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
         p.life -= dt;
         p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
         p.mesh.scale.setScalar(Math.max(0.01, p.life * 2));
-        if (p.life <= 0) scene.remove(p.mesh);
+        if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); }
       }
-      particles = particles.filter(p => p.life > 0);
 
       renderer.render(scene, camera);
     }
